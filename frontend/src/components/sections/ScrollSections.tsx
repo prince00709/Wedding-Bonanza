@@ -143,8 +143,15 @@ export function ScrollSections({ slug }: { slug: string }) {
             <p className="lead">Two hearts, one beautiful journey together.</p>
             <p className="royal-hashtag">#ForeverTogether</p>
 
-            <div className="royal-couple-row">
-              <article className="royal-person">
+            <div className="royal-tableau">
+              <img
+                className="royal-tableau__fountain"
+                src="/invitation/royal/Tiered-Fountain.webp"
+                alt=""
+                aria-hidden
+              />
+
+              <article className="royal-person royal-person--groom">
                 <div className="royal-arch-frame">
                   <img className="royal-arch-frame__ornament" src="/invitation/royal/Gold-Floral-Arch.webp" alt="" aria-hidden />
                   <img
@@ -165,12 +172,7 @@ export function ScrollSections({ slug }: { slug: string }) {
                 </div>
               </article>
 
-              <div className="royal-couple-divider" aria-hidden>
-                <span />
-                <img src="/invitation/royal/lamp.webp" alt="" className="royal-couple-divider__lamp" />
-              </div>
-
-              <article className="royal-person">
+              <article className="royal-person royal-person--bride">
                 <div className="royal-arch-frame">
                   <img className="royal-arch-frame__ornament" src="/invitation/royal/Gold-Floral-Arch.webp" alt="" aria-hidden />
                   <img
@@ -190,34 +192,32 @@ export function ScrollSections({ slug }: { slug: string }) {
                   {couple.bride_bio && <p className="royal-bio">{couple.bride_bio}</p>}
                 </div>
               </article>
-            </div>
 
-            <div className="royal-story">
-              <img className="royal-meet__fountain" src="/invitation/royal/Tiered-Fountain.webp" alt="" aria-hidden />
-              <p className="royal-save__quote">
+              <p className="royal-tableau__quote">
                 “
                 {couple.couple_story ||
-                  'They met beneath autumn lights at a gallery opening and have been writing their story ever since — one shared sunrise at a time.'}
+                  'A marriage is a sacred journey — tied with a sacred thread and a garland of jasmine.'}
                 ”
               </p>
-              {(invitation.wedding_date || venueLine || invitation.wedding_time) && (
-                <p className="royal-story__meta">
-                  {[
-                    invitation.wedding_date &&
-                      new Date(invitation.wedding_date).toLocaleDateString(undefined, {
-                        weekday: 'long',
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric',
-                      }),
-                    invitation.wedding_time,
-                    venueLine,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              )}
             </div>
+
+            {(invitation.wedding_date || venueLine || invitation.wedding_time) && (
+              <p className="royal-story__meta">
+                {[
+                  invitation.wedding_date &&
+                    new Date(invitation.wedding_date).toLocaleDateString(undefined, {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    }),
+                  invitation.wedding_time,
+                  venueLine,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            )}
           </>
         )}
       </section>
