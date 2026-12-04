@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import gsap from 'gsap'
 import { useInvitationStore } from '../../store/invitationStore'
 import { useSceneStore } from '../../store/sceneStore'
+import { FloatingFanush } from './FloatingFanush'
 
 function SignalIcon() {
   return (
@@ -275,6 +276,8 @@ export function IncomingCall() {
           style={{ left: `${4 + i * 7}%` }}
         />
       ))}
+
+      <FloatingFanush count={5} />
 
       <header className="ios-status">
         <span className="ios-status__time">{time}</span>

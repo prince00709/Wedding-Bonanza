@@ -5,6 +5,8 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { IncomingCall } from '../components/cinematic/IncomingCall'
 import { PalaceHero } from '../components/cinematic/PalaceHero'
+import { FallingPetals } from '../components/cinematic/FallingPetals'
+import { FloatingFanush } from '../components/cinematic/FloatingFanush'
 import { AmbientAudio } from '../components/cinematic/AmbientAudio'
 import { ScrollSections } from '../components/sections/ScrollSections'
 import { useInvitationStore } from '../store/invitationStore'
@@ -71,6 +73,8 @@ export function GuestExperience() {
 
       {showHero && (
         <>
+          <FallingPetals />
+          <FloatingFanush />
           <PalaceHero />
           {showScroll && <ScrollSections slug={slug} />}
         </>

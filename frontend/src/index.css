@@ -248,6 +248,64 @@ textarea {
   background: linear-gradient(135deg, #fff, #ffc0d0);
 }
 
+/* Page-wide falling petals (hero + scroll sections) */
+.falling-petals {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.falling-petal {
+  position: absolute;
+  top: -48px;
+  width: 16px;
+  height: 20px;
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #fff, #ff8fad);
+  opacity: 0.8;
+  box-shadow: 0 0 10px rgba(255, 150, 180, 0.4);
+  will-change: transform;
+}
+
+.falling-petal--2 {
+  width: 12px;
+  height: 16px;
+  background: linear-gradient(135deg, #ffe8ef, #ff6f95);
+}
+
+.falling-petal--3 {
+  width: 10px;
+  height: 14px;
+  background: linear-gradient(135deg, #fff, #ffc0d0);
+}
+
+/* Floating sky lanterns (fanush) — rise & vanish on call + invite */
+.floating-fanush-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.incoming-call .floating-fanush-layer {
+  position: absolute;
+  z-index: 4;
+}
+
+.floating-fanush {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 10px 18px rgba(120, 40, 60, 0.28));
+  will-change: transform, opacity, top;
+  user-select: none;
+  background: transparent;
+}
+
 .ios-status {
   position: absolute;
   top: 0;
