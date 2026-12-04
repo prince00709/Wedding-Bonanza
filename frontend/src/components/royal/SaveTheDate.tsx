@@ -60,14 +60,13 @@ export function SaveTheDate({
 
   return (
     <section className="royal-save invite-section">
-      <img className="royal-save__fountain" src="/invitation/royal/Tiered-Fountain.webp" alt="" aria-hidden />
-      {quote && <p className="royal-save__quote">“{quote}”</p>}
-
       <div className="royal-floral-divider" aria-hidden>
         <img src="/invitation/royal/Watercolor_Pink_Floral_Garland_Divider-removebg-preview.png" alt="" />
         <img className="royal-hang-lamp royal-hang-lamp--left" src="/invitation/royal/lamp.webp" alt="" />
         <img className="royal-hang-lamp royal-hang-lamp--right" src="/invitation/royal/lamp.webp" alt="" />
       </div>
+
+      {quote && <p className="royal-save__quote">“{quote}”</p>}
 
       <p className="eyebrow royal-script">A Little Surprise</p>
       <h2>Save The Date</h2>

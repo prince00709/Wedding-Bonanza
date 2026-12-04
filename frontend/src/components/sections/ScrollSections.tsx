@@ -153,14 +153,21 @@ export function ScrollSections({ slug }: { slug: string }) {
                     alt={couple.groom_full_name}
                   />
                 </div>
-                <p className="meta">The Groom</p>
-                <h3>{couple.groom_full_name}</h3>
-                {groomParents[0] && <p className="royal-parent-line">{groomParents.map((p) => p.name).join(' & ')}</p>}
-                {!groomParents.length && couple.groom_bio && <p className="royal-parent-line">{couple.groom_bio}</p>}
+                <div className="royal-person__copy">
+                  <p className="meta">The Groom</p>
+                  <h3>{couple.groom_full_name}</h3>
+                  {groomParents.length > 0 && (
+                    <p className="royal-parent-line">
+                      Son of {groomParents.map((p) => p.name).join(' & ')}
+                    </p>
+                  )}
+                  {couple.groom_bio && <p className="royal-bio">{couple.groom_bio}</p>}
+                </div>
               </article>
 
               <div className="royal-couple-divider" aria-hidden>
                 <span />
+                <img src="/invitation/royal/lamp.webp" alt="" className="royal-couple-divider__lamp" />
               </div>
 
               <article className="royal-person">
@@ -172,20 +179,45 @@ export function ScrollSections({ slug }: { slug: string }) {
                     alt={couple.bride_full_name}
                   />
                 </div>
-                <p className="meta">The Bride</p>
-                <h3>{couple.bride_full_name}</h3>
-                {brideParents[0] && <p className="royal-parent-line">{brideParents.map((p) => p.name).join(' & ')}</p>}
-                {!brideParents.length && couple.bride_bio && <p className="royal-parent-line">{couple.bride_bio}</p>}
+                <div className="royal-person__copy">
+                  <p className="meta">The Bride</p>
+                  <h3>{couple.bride_full_name}</h3>
+                  {brideParents.length > 0 && (
+                    <p className="royal-parent-line">
+                      Daughter of {brideParents.map((p) => p.name).join(' & ')}
+                    </p>
+                  )}
+                  {couple.bride_bio && <p className="royal-bio">{couple.bride_bio}</p>}
+                </div>
               </article>
             </div>
 
-            <img className="royal-meet__fountain" src="/invitation/royal/Tiered-Fountain.webp" alt="" aria-hidden />
-            <p className="royal-save__quote">
-              “
-              {couple.couple_story ||
-                'Two hearts, one beautiful journey — tied with a sacred thread and a garland of jasmine.'}
-              ”
-            </p>
+            <div className="royal-story">
+              <img className="royal-meet__fountain" src="/invitation/royal/Tiered-Fountain.webp" alt="" aria-hidden />
+              <p className="royal-save__quote">
+                “
+                {couple.couple_story ||
+                  'They met beneath autumn lights at a gallery opening and have been writing their story ever since — one shared sunrise at a time.'}
+                ”
+              </p>
+              {(invitation.wedding_date || venueLine || invitation.wedding_time) && (
+                <p className="royal-story__meta">
+                  {[
+                    invitation.wedding_date &&
+                      new Date(invitation.wedding_date).toLocaleDateString(undefined, {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      }),
+                    invitation.wedding_time,
+                    venueLine,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              )}
+            </div>
           </>
         )}
       </section>
@@ -193,7 +225,11 @@ export function ScrollSections({ slug }: { slug: string }) {
       {invitation.wedding_date && (
         <SaveTheDate
           weddingDate={invitation.wedding_date}
-          venueLine={venueLine || (venue ? venue.name : undefined)}
+          venueLine={
+            venue
+              ? [venue.name, venue.address, venue.city].filter(Boolean).join(', ')
+              : venueLine
+          }
           quote={undefined}
         />
       )}
@@ -213,6 +249,44 @@ export function ScrollSections({ slug }: { slug: string }) {
           <SkyLanterns count={7} />
           <FunctionsCarousel events={invitation.events} mapUrl={venue?.map_link} />
         </div>
+      )}
+
+      {invitation.contacts?.length > 0 && (
+        <section className="invite-section royal-contacts">
+          <FloralTop />
+          <p className="eyebrow royal-script">Here For You</p>
+          <h2>Wedding Contacts</h2>
+          <div className="royal-rule" />
+          <p className="lead">Reach out anytime — we&apos;d love to help with travel, stay, or celebrations.</p>
+          <div className="royal-contacts__grid">
+            {invitation.contacts.map((c) => (
+              <article key={c.id} className="royal-contact-card">
+                <p className="meta">{c.label}</p>
+                <h3>{c.name}</h3>
+                {c.phone && (
+                  <a href={`tel:${c.phone}`} className="royal-contact-card__link">
+                    {c.phone}
+                  </a>
+                )}
+                {c.whatsapp && (
+                  <a
+                    href={`https://wa.me/${c.whatsapp.replace(/\D/g, '')}`}
+                    className="royal-contact-card__link"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    WhatsApp
+                  </a>
+                )}
+                {c.email && (
+                  <a href={`mailto:${c.email}`} className="royal-contact-card__link">
+                    {c.email}
+                  </a>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
       )}
 
       <section className="invite-section royal-rsvp" id="rsvp">

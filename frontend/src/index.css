@@ -1187,18 +1187,22 @@ textarea {
 }
 
 .invite-section {
-  max-width: 920px;
-  margin: 0 auto 5rem;
+  max-width: min(920px, 94vw);
+  margin: 0 auto clamp(2rem, 4vw, 3.25rem);
 }
 
 .invite-section h2 {
-  font-size: clamp(2rem, 5vw, 3.1rem);
+  font-size: clamp(1.75rem, 4.2vw, 2.85rem);
   color: var(--burgundy-soft);
+  line-height: 1.15;
+  overflow-wrap: break-word;
 }
 
 .invite-section .lead {
-  font-size: 1.12rem;
+  font-size: clamp(0.98rem, 2.2vw, 1.12rem);
   max-width: 40rem;
+  margin-left: auto;
+  margin-right: auto;
   color: rgba(74, 48, 52, 0.82);
 }
 
@@ -1598,9 +1602,9 @@ blockquote {
 
 .scroll-sections--royal .invite-section {
   position: relative;
-  max-width: 980px;
+  max-width: min(1040px, 94vw);
   text-align: center;
-  padding: 2.5rem 1rem 3.5rem;
+  padding: clamp(1.35rem, 2.8vw, 2.4rem) clamp(0.75rem, 2vw, 1.35rem) clamp(1.75rem, 3.5vw, 2.75rem);
   margin: 0 auto;
 }
 
@@ -1665,7 +1669,7 @@ blockquote {
   font-family: var(--font-serif);
   font-weight: 700;
   color: var(--royal-ink);
-  margin: 0.35rem 0 1.5rem;
+  margin: 0.25rem 0 0.85rem;
 }
 
 .royal-rule {
@@ -1751,36 +1755,68 @@ blockquote {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: clamp(0.45rem, 1.8vw, 1.35rem);
   align-items: start;
-  margin-top: 1.5rem;
+  margin-top: 1rem;
+  width: 100%;
 }
 
 .royal-couple-divider {
   width: 1px;
   align-self: stretch;
-  background: linear-gradient(180deg, transparent, #c9a55d 20%, #c9a55d 80%, transparent);
+  min-height: 12rem;
+  background: linear-gradient(180deg, transparent, #c9a55d 18%, #c9a55d 78%, transparent);
   position: relative;
-  margin-top: 2rem;
+  margin-top: 1.5rem;
 }
 
 .royal-couple-divider span {
   position: absolute;
   left: 50%;
-  top: 42%;
-  width: 10px;
-  height: 10px;
+  top: 38%;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: #c9a55d;
   transform: translate(-50%, -50%);
 }
 
+.royal-couple-divider__lamp {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: clamp(28px, 5vw, 42px);
+  transform: translate(-50%, 0);
+  filter: drop-shadow(0 6px 10px rgba(120, 60, 40, 0.22));
+  pointer-events: none;
+}
+
+.royal-person {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.royal-person__copy {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 18rem;
+  padding: 0 0.35rem;
+  box-sizing: border-box;
+}
+
 .royal-arch-frame {
   position: relative;
-  width: min(100%, 280px);
-  margin: 0 auto 0.75rem;
+  z-index: 1;
+  width: min(100%, 260px);
+  margin: 0 auto 0.55rem;
   aspect-ratio: 0.72;
+  flex-shrink: 0;
+  isolation: isolate;
+  overflow: hidden;
 }
 
 .royal-arch-frame__ornament {
@@ -1810,36 +1846,116 @@ blockquote {
 
 .royal-person h3 {
   font-family: var(--font-script);
-  font-size: clamp(1.8rem, 4.5vw, 2.4rem);
+  font-size: clamp(1.45rem, 3.6vw, 2.2rem);
   color: #8b3a4b;
   font-weight: 400;
+  line-height: 1.15;
+  margin: 0.15rem 0 0.35rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.royal-person .meta {
+  margin: 0;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  color: #9a6a72;
 }
 
 .royal-parent-line {
-  font-size: 0.85rem;
+  font-size: clamp(0.78rem, 1.7vw, 0.88rem);
   color: #b85c6a;
-  max-width: 16rem;
-  margin: 0.25rem auto 0;
+  max-width: 100%;
+  margin: 0.2rem auto 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.royal-bio {
+  font-size: clamp(0.78rem, 1.6vw, 0.88rem);
+  color: rgba(90, 48, 56, 0.78);
+  line-height: 1.5;
+  margin: 0.55rem auto 0;
+  max-width: 100%;
+}
+
+.royal-story {
+  position: relative;
+  z-index: 1;
+  margin: 1.5rem auto 0.25rem;
+  max-width: min(36rem, 92%);
+  padding: 0.35rem 0.75rem 0.5rem;
+}
+
+.royal-story__meta {
+  margin: 0.65rem auto 0;
+  font-family: var(--font-display);
+  font-size: clamp(0.82rem, 1.8vw, 0.95rem);
+  color: #8b5a62;
+  letter-spacing: 0.04em;
+  line-height: 1.45;
 }
 
 .royal-meet__fountain,
 .royal-save__fountain {
   display: block;
-  width: min(180px, 40vw);
-  margin: 1.25rem auto 0.5rem;
+  width: min(150px, 34vw);
+  margin: 0.35rem auto 0.35rem;
 }
 
 .royal-save__quote {
   font-family: var(--font-script);
-  font-size: clamp(1.25rem, 3.5vw, 1.85rem);
+  font-size: clamp(1.15rem, 3vw, 1.7rem);
   color: #d36b7f;
-  max-width: 28rem;
-  margin: 0.5rem auto 1.25rem;
+  max-width: 32rem;
+  margin: 0.35rem auto 0.75rem;
   line-height: 1.35;
+  overflow-wrap: break-word;
 }
 
 .royal-save {
   overflow: hidden;
+  padding-top: 0.5rem !important;
+}
+
+.royal-save .royal-floral-divider {
+  margin: 0.35rem auto 1.1rem;
+}
+
+.royal-contacts__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.royal-contact-card {
+  padding: 1.1rem 1rem 1.2rem;
+  border-radius: 16px;
+  background: linear-gradient(165deg, rgba(255, 250, 247, 0.92), rgba(246, 220, 214, 0.55));
+  border: 1px solid rgba(184, 134, 47, 0.22);
+  box-shadow: 0 10px 28px rgba(90, 40, 50, 0.06);
+}
+
+.royal-contact-card h3 {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  color: #6b303c;
+  margin: 0.2rem 0 0.55rem;
+}
+
+.royal-contact-card__link {
+  display: block;
+  color: #b85c6a;
+  text-decoration: none;
+  font-size: 0.9rem;
+  margin-top: 0.25rem;
+}
+
+.royal-contact-card__link:hover {
+  color: #8b3a4b;
+  text-decoration: underline;
 }
 
 .royal-envelope {
@@ -2449,13 +2565,16 @@ blockquote {
 
 @media (max-width: 720px) {
   .royal-couple-row {
-    gap: 0.35rem;
+    gap: 0.4rem;
   }
   .royal-arch-frame {
-    width: 100%;
+    width: min(100%, 200px);
   }
   .royal-person h3 {
-    font-size: 1.35rem;
+    font-size: clamp(1.2rem, 6.5vw, 1.45rem);
+  }
+  .royal-couple-divider__lamp {
+    width: 26px;
   }
   .royal-functions__actions {
     grid-template-columns: 1fr;
