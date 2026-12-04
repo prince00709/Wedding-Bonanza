@@ -1031,6 +1031,17 @@ textarea {
   background-color: #f0d2c4;
 }
 
+/* Big display: push quote clear of hanging florals */
+@media (min-width: 1100px) {
+  .palace-hero--sticky + .scroll-sections {
+    padding-top: clamp(14rem, 38vh, 22rem);
+  }
+
+  .scroll-sections--royal .invite-section--quote {
+    padding-top: 2.5rem;
+  }
+}
+
 @keyframes palaceBirdFlap {
   to {
     background-position: 100% 50%;
