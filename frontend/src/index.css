@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Great+Vibes&family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Great+Vibes&family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&display=swap');
 
 :root {
   --blush: #ffd6e0;
@@ -522,40 +522,84 @@ textarea {
 }
 
 /* ——— Palace hero (post-call, Royal Palace style) ——— */
+/* One desktop composition — scaled to cover every device (no per-breakpoint restyle) */
 .palace-hero {
   --palace-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Sampled from Dreamy terrace floor — not pale blush */
   --palace-blush: #f0d2c4;
+  --design-w: 1440px;
+  --design-h: 900px;
+  --palace-scale: 1;
+  /* Flower recipe — JS remaps on cover-fit so size/pos track the visible frame */
+  --flower-side: 27%;
+  --flower-w: 17%;
+  --flower-bottom: 8%;
+  --florals-bottom: -8%;
+  --florals-height: 38%;
+  --garland-bottom: -22%;
+  --garland-w: min(92%, 1000px);
   position: relative;
   z-index: 10;
-  /* Fill large viewport so chrome hide/show never leaves a cream strip */
   height: 100svh;
   height: 100dvh;
+  max-height: 100svh;
+  max-height: 100dvh;
   min-height: 100svh;
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Visible so bottom florals can hang over the bg / next section */
+  /* One screen tall; open bottom so flowers can overlap the peach page */
   overflow: visible;
+  clip-path: inset(0 0 -32vh 0);
   background: var(--palace-blush);
   padding: 0;
   box-sizing: border-box;
 }
 
-.palace-hero--sticky {
-  /* Continuous page — no sticky cut / white seam */
-  position: relative;
-  top: auto;
-  z-index: 3;
+/* Cover fills the screen — no letterbox / bleed strip */
+.palace-hero__bg-bleed {
+  display: none;
 }
 
-/* No white wash at bottom — hero background stays full-bleed */
+.palace-hero.is-cover-fit {
+  /* Clip side crop; keep bottom open so florals overlap peach */
+  overflow: visible;
+  clip-path: inset(0 0 -32vh 0);
+}
+
+.palace-hero.is-cover-fit .palace-hero__canvas {
+  box-shadow: none;
+  overflow: visible;
+}
+
+.palace-hero--sticky {
+  position: relative;
+  top: auto;
+  /* Above scroll so hanging flowers paint over the peach page */
+  z-index: 5;
+}
+
 .palace-hero::after {
   display: none;
 }
 
-/* Clips ken-burns / birds; flowers sit outside this box */
+/* Contained + centered — whole invite fits in the first viewport */
+.palace-hero__canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--design-w);
+  height: var(--design-h);
+  transform: translate(-50%, -50%) scale(var(--palace-scale));
+  transform-origin: center center;
+  z-index: 1;
+  container-type: size;
+  container-name: palace;
+  pointer-events: none;
+  /* Soft blend into side bleed so the join isn’t a hard white edge */
+  box-shadow: 0 0 0 1px rgba(240, 210, 196, 0.15);
+}
+
 .palace-hero__viewport {
   position: absolute;
   inset: 0;
@@ -567,26 +611,33 @@ textarea {
 .palace-hero__bg {
   position: absolute;
   inset: 0;
-  /* Slight overflow so sibling join never flashes body cream */
-  top: -1%;
-  bottom: -1%;
-  left: -1%;
-  right: -1%;
   z-index: 0;
   background-size: cover;
-  background-position: center bottom;
+  background-position: center center;
   background-repeat: no-repeat;
   opacity: 1;
-  transform: none;
+  transform: scale(1);
+  transform-origin: center center;
+  will-change: transform;
 }
 
 .palace-hero.is-intro-done .palace-hero__bg {
   opacity: 1;
 }
 
-@media (max-width: 899px) {
-  .palace-hero__bg {
-    background-image: var(--palace-bg-mobile) !important;
+@keyframes palaceKenBurns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .palace-hero.is-intro-done .palace-hero__bg-bleed {
+    animation: none;
+    transform: scale(1);
   }
 }
 
@@ -617,13 +668,13 @@ textarea {
 
 @keyframes palaceFly {
   0% {
-    transform: translate(-12vw, 0);
+    transform: translate(-12%, 0);
   }
   50% {
-    transform: translate(50vw, -14px);
+    transform: translate(50%, -14px);
   }
   100% {
-    transform: translate(112vw, 6px);
+    transform: translate(112%, 6px);
   }
 }
 
@@ -633,9 +684,9 @@ textarea {
   top: 0;
   translate: -50% 0;
   z-index: 1;
-  /* Wide + tall so gate fills first screen like reference */
   height: 100%;
-  width: min(100vw, 560px);
+  /* ~560/1440 of design canvas */
+  width: 38.9%;
   margin: 0;
   flex-shrink: 0;
   padding: 0;
@@ -646,7 +697,6 @@ textarea {
 .palace-hero__layer {
   position: absolute;
   inset: 0;
-  will-change: transform;
 }
 
 .palace-hero__layer--arch {
@@ -654,34 +704,45 @@ textarea {
 }
 
 .palace-hero__layer--couple {
+  /* Under florals so couple tucks into the blooms */
   z-index: 2;
   pointer-events: none;
 }
 
-/* Bottom florals — full-bleed across marked join (natural bouquet shape) */
 .palace-hero__florals {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -10vh;
-  width: 100vw;
-  max-width: none;
-  height: 48vh;
-  translate: none;
-  z-index: 4;
+  /* Hang onto peach page — bouquets must not hard-cut at the join */
+  bottom: var(--florals-bottom, -8%);
+  width: 100%;
+  height: var(--florals-height, 38%);
+  z-index: 5;
   pointer-events: none;
   overflow: visible;
 }
 
-/* Static center slot — edit transforms apply on inner wrap only */
 .palace-hero__garland-slot {
   position: absolute;
   left: 50%;
-  bottom: 6%;
+  /* Lower into peach / scroll join — sized/placed via --garland-* from JS */
+  bottom: var(--garland-bottom);
   translate: -50% 0;
-  width: min(100vw, 920px);
-  z-index: 2;
+  width: var(--garland-w);
+  z-index: 6;
   pointer-events: none;
+}
+
+/* Big display — locked perfect composition (non-flower layers) */
+@media (min-width: 1100px) {
+  .palace-hero__couple {
+    bottom: -2%;
+    height: 34%;
+  }
+
+  .palace-hero__details {
+    top: 34%;
+  }
 }
 
 .palace-hero__garland-wrap {
@@ -694,14 +755,15 @@ textarea {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 8px 14px rgba(80, 40, 50, 0.16));
+  transform: scale(1.08);
+  transform-origin: center bottom;
+  filter: drop-shadow(0 10px 18px rgba(80, 40, 50, 0.2));
   opacity: 0;
   visibility: hidden;
 }
 
 .palace-hero__arch {
   position: absolute;
-  /* Big gate fills first screen; crown kept inside viewport */
   top: 2%;
   left: 50%;
   translate: -50% 0;
@@ -717,13 +779,13 @@ textarea {
   visibility: hidden;
 }
 
-/* Text sits inside the gate opening */
 .palace-hero__details {
   position: absolute;
   left: 50%;
-  top: 27%;
+  top: 45%;
   translate: -50% 0;
-  width: min(50%, 250px);
+  width: 45%;
+  max-width: 250px;
   text-align: center;
   z-index: 4;
   pointer-events: none;
@@ -751,7 +813,7 @@ textarea {
   display: grid;
   gap: 0.12rem;
   font-family: var(--font-sans);
-  font-size: clamp(0.58rem, 2.4vw, 0.72rem);
+  font-size: clamp(0.5rem, 1.85cqi, 0.64rem);
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -777,7 +839,7 @@ textarea {
 .palace-hero__name {
   display: block;
   font-family: var(--font-script);
-  font-size: clamp(2rem, 8.5vw, 2.9rem);
+  font-size: clamp(1.55rem, 6cqi, 2.4rem);
   line-height: 1.08;
   color: #8b3a4b;
   overflow-wrap: anywhere;
@@ -789,7 +851,7 @@ textarea {
   display: block;
   margin: 0.1rem 0;
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: clamp(0.9rem, 1.9cqi, 1.05rem);
   color: #b8862f;
   opacity: 0;
   visibility: hidden;
@@ -831,10 +893,10 @@ textarea {
 .palace-hero__couple {
   position: absolute;
   left: 50%;
-  bottom: 12%;
-  /* CSS translate stays independent from GSAP transform (y/scale) */
+  /* Lower into the pillar flowers so feet tuck behind blooms */
+  bottom: -2%;
   translate: -50% 0;
-  height: 32%;
+  height: 34%;
   width: auto;
   max-width: 68%;
   object-fit: contain;
@@ -846,10 +908,10 @@ textarea {
 
 .palace-hero__flower {
   position: absolute;
-  /* Big L↔R bouquets sitting in marked lower zone */
-  bottom: 0;
-  width: 56vw;
-  max-width: 520px;
+  bottom: var(--flower-bottom);
+  /* Pillar bouquets — size/side from JS so every display matches big composition */
+  width: var(--flower-w);
+  max-width: none;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -860,57 +922,59 @@ textarea {
   display: block;
   width: 100%;
   height: auto;
-  /* Stretch wider left↔right without chopping the bouquet */
-  transform: scaleX(1.28);
+  transform: scaleX(1.06);
   transform-origin: bottom center;
-  filter: drop-shadow(0 10px 16px rgba(70, 30, 40, 0.18));
+  filter: drop-shadow(0 8px 14px rgba(70, 30, 40, 0.16));
 }
 
+/* Base of left / right gate pillars */
 .palace-hero__flower--left {
-  left: -6vw;
+  left: var(--flower-side);
+  right: auto;
 }
 
 .palace-hero__flower--right {
-  right: -6vw;
+  right: var(--flower-side);
+  left: auto;
 }
 
-/* Sway on img so EditableLayer transform (layout editor) is not overridden */
+/* Swapped: left uses mirrored bouquet, right uses natural */
 .palace-hero__flower--left img {
-  transform: scaleX(1.28);
+  transform: scaleX(-1.06);
   transform-origin: bottom center;
-  animation: palaceSway 5s ease-in-out infinite;
+  animation: palaceSwayFlip 5s ease-in-out infinite;
 }
 
 .palace-hero__flower--right img {
-  transform: scaleX(-1.28);
+  transform: scaleX(1.06);
   transform-origin: bottom center;
-  animation: palaceSwayFlip 5s ease-in-out infinite;
+  animation: palaceSway 5s ease-in-out infinite;
 }
 
 @keyframes palaceSway {
   0%,
   100% {
-    transform: scaleX(1.28) translateX(-4px) rotate(-2deg);
+    transform: scaleX(1.06) translateX(-2px) rotate(-1.2deg);
   }
   50% {
-    transform: scaleX(1.28) translateX(4px) rotate(2deg);
+    transform: scaleX(1.06) translateX(2px) rotate(1.2deg);
   }
 }
 
 @keyframes palaceSwayFlip {
   0%,
   100% {
-    transform: scaleX(-1.28) translateX(4px) rotate(2deg);
+    transform: scaleX(-1.06) translateX(2px) rotate(1.2deg);
   }
   50% {
-    transform: scaleX(-1.28) translateX(-4px) rotate(-2deg);
+    transform: scaleX(-1.06) translateX(-2px) rotate(-1.2deg);
   }
 }
 
 .palace-hero__scroll {
   position: absolute;
   left: 50%;
-  bottom: 10px;
+  bottom: 1.2%;
   transform: translateX(-50%);
   z-index: 5;
   display: flex;
@@ -928,13 +992,13 @@ textarea {
   font-size: 0.7rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
+  pointer-events: auto;
 }
 
 .palace-hero.is-intro-done .palace-hero__scroll {
   animation: palaceBounce 2.4s ease-in-out infinite;
 }
 
-/* After intro, keep everything visible even if GSAP clears */
 .palace-hero.is-intro-done .palace-hero__arch,
 .palace-hero.is-intro-done .palace-hero__flower,
 .palace-hero.is-intro-done .palace-hero__garland,
@@ -960,96 +1024,11 @@ textarea {
 
 .palace-hero--sticky + .scroll-sections {
   position: relative;
-  /* Under hero florals — join tucked under wide flower hang */
   z-index: 2;
-  margin-top: -8vh;
-  /* Clear hung bouquets so invite copy is not covered */
-  padding-top: clamp(7.5rem, 30vh, 16rem);
+  margin-top: -16vh;
+  padding-top: clamp(8rem, 30vh, 16rem);
   box-shadow: none;
   background-color: #f0d2c4;
-}
-
-@media (max-width: 600px) {
-  .palace-hero__stage {
-    width: 100vw;
-  }
-
-  .palace-hero__arch {
-    width: 130%;
-    height: 95%;
-    top: 1.5%;
-    object-position: center top;
-  }
-
-  .palace-hero__details {
-    top: 26%;
-    width: min(52%, 235px);
-  }
-
-  .palace-hero__welcome {
-    font-size: 0.5rem;
-    letter-spacing: 0.12em;
-    margin-bottom: 0.3rem;
-  }
-
-  .palace-hero__name {
-    font-size: clamp(1.7rem, 8.4vw, 2.25rem);
-  }
-
-  .palace-hero__couple {
-    height: 28%;
-    bottom: 16%;
-  }
-
-  .palace-hero__florals {
-    width: 100vw;
-    height: 42vh;
-    bottom: -8vh;
-  }
-
-  .palace-hero__flower {
-    width: 62vw;
-    max-width: none;
-    bottom: 0;
-  }
-
-  .palace-hero__flower--left {
-    left: -8vw;
-  }
-
-  .palace-hero__flower--right {
-    right: -8vw;
-  }
-
-  .palace-hero__flower--left img {
-    transform: scaleX(1.35);
-    animation-name: palaceSwayMobile;
-  }
-
-  .palace-hero__flower--right img {
-    transform: scaleX(-1.35);
-    animation-name: palaceSwayFlipMobile;
-  }
-}
-
-@keyframes palaceSwayMobile {
-  0%,
-  100% {
-    transform: scaleX(1.35) translateX(-4px) rotate(-2deg);
-  }
-  50% {
-    transform: scaleX(1.35) translateX(4px) rotate(2deg);
-  }
-}
-
-@keyframes palaceSwayFlipMobile {
-  0%,
-  100% {
-    transform: scaleX(-1.35) translateX(4px) rotate(2deg);
-  }
-  50% {
-    transform: scaleX(-1.35) translateX(-4px) rotate(-2deg);
-  }
 }
 
 @keyframes palaceBirdFlap {
@@ -1067,7 +1046,8 @@ textarea {
 
 .scroll-sections--royal {
   position: relative;
-  z-index: 12;
+  /* Keep under hero florals so overlap isn’t covered */
+  z-index: 2;
   padding: 0.5rem 1.25rem 6rem;
   background: #f0d2c4;
   color: var(--ink);
@@ -2328,550 +2308,3 @@ blockquote {
   50% { transform: scaleY(1.15); }
 }
 
-/* ��� Layout editor studio ��� */
-.editable-layer {
-  position: relative;
-}
-
-.editable-layer--fill {
-  position: absolute;
-  inset: 0;
-}
-
-.editable-layer--scroll {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 64px;
-  z-index: 6;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  pointer-events: none;
-}
-
-.editable-layer--scroll .palace-hero__scroll {
-  position: relative;
-  left: auto;
-  bottom: 10px;
-  transform: none;
-  pointer-events: auto;
-}
-
-.editable-layer.is-editable {
-  outline: 1px dashed rgba(139, 58, 75, 0.35);
-  outline-offset: 2px;
-  cursor: grab;
-  touch-action: none;
-  pointer-events: auto !important;
-}
-
-/* Florals group: clicks pass to Flower L/R / Garland unless group is selected */
-.editable-layer.is-group-pass.is-editable:not(.is-selected) {
-  pointer-events: none !important;
-  outline: none;
-  box-shadow: none;
-  cursor: default;
-}
-
-.editable-layer.is-group-pass.is-editable:not(.is-selected) > .editable-layer {
-  pointer-events: auto !important;
-}
-
-.editable-layer.is-editable > *:not(.editable-layer__tag):not(.editable-layer) {
-  pointer-events: none;
-}
-
-.palace-hero.is-layout-editing .palace-hero__florals,
-.palace-hero.is-layout-editing .palace-hero__flower,
-.palace-hero.is-layout-editing .palace-hero__garland-wrap {
-  pointer-events: auto;
-}
-
-.editable-layer.is-editable .palace-hero__scroll {
-  pointer-events: none;
-}
-
-.editable-layer.is-selected {
-  outline: 2px solid #c46b7a;
-  outline-offset: 3px;
-  box-shadow: 0 0 0 4px rgba(196, 107, 122, 0.18);
-}
-
-.editable-layer.is-swap-pick {
-  outline: 2px solid #c9a55d;
-  outline-offset: 3px;
-}
-
-.editable-layer.is-hidden-item {
-  opacity: 0.25 !important;
-  visibility: visible !important;
-}
-
-.editable-layer__tag {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  z-index: 50;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(40, 16, 24, 0.78);
-  color: #fff8f4;
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-.palace-hero.is-layout-editing .palace-hero__flower--left,
-.palace-hero.is-layout-editing .palace-hero__flower--right,
-.palace-hero.is-layout-editing .palace-hero__flower img,
-.palace-hero.is-layout-editing .palace-hero__scroll {
-  animation: none !important;
-}
-
-.palace-hero.is-layout-editing .palace-hero__bg {
-  transform: none !important;
-}
-
-.guest-experience.is-layout-editing {
-  user-select: none;
-}
-
-.layout-editor-fab {
-  position: fixed;
-  right: 16px;
-  top: 16px;
-  z-index: 10050;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: rgba(40, 16, 24, 0.88);
-  color: #fff8f4;
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow: 0 10px 28px rgba(40, 16, 24, 0.28);
-}
-
-.layout-editor-fab.is-active {
-  background: #8b3a4b;
-}
-
-.layout-editor-panel {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 10040;
-  width: min(340px, 92vw);
-  height: 100dvh;
-  overflow: auto;
-  padding: 18px 16px 28px;
-  background: linear-gradient(180deg, #2a1218 0%, #1a0a10 100%);
-  color: #f7ebe6;
-  font-family: var(--font-sans);
-  box-shadow: 12px 0 40px rgba(0, 0, 0, 0.35);
-}
-
-.layout-editor-panel__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.layout-editor-panel__eyebrow {
-  margin: 0;
-  font-size: 0.68rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #d4a017;
-}
-
-.layout-editor-panel h2 {
-  margin: 0.15rem 0 0;
-  font-family: var(--font-serif);
-  font-size: 1.35rem;
-  color: #fff8f4;
-}
-
-.layout-editor-panel__icon-btn {
-  border: 0;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.layout-editor-panel__hint {
-  margin: 0 0 12px;
-  font-size: 0.72rem;
-  line-height: 1.45;
-  color: rgba(255, 248, 244, 0.62);
-}
-
-.layout-editor-panel__hint strong {
-  color: #ffd6e0;
-  font-weight: 600;
-}
-
-.layout-editor-panel__bps {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 4px;
-  margin: 0 0 10px;
-}
-
-.layout-editor-panel__bp {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 248, 244, 0.75);
-  padding: 7px 4px;
-  font-size: 0.62rem;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-}
-
-.layout-editor-panel__bp.is-active {
-  background: rgba(196, 107, 122, 0.28);
-  border-color: #c46b7a;
-  color: #fff8f4;
-}
-
-.layout-editor-panel__bp.has-custom:not(.is-active) {
-  border-color: rgba(201, 165, 93, 0.45);
-}
-
-.layout-editor-panel__bp.is-live::after {
-  content: '';
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-left: 4px;
-  border-radius: 50%;
-  background: #7dcea0;
-  vertical-align: middle;
-}
-
-.layout-editor-panel__list {
-  list-style: none;
-  margin: 0 0 14px;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-
-.layout-editor-panel__row {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-  font-size: 0.82rem;
-}
-
-.layout-editor-panel__row.is-active {
-  border-color: #c46b7a;
-  background: rgba(196, 107, 122, 0.18);
-}
-
-.layout-editor-panel__row.is-swap {
-  border-color: #c9a55d;
-  background: rgba(201, 165, 93, 0.16);
-}
-
-.layout-editor-panel__row.is-dim {
-  opacity: 0.45;
-}
-
-.layout-editor-panel__meta {
-  font-size: 0.68rem;
-  color: rgba(255, 248, 244, 0.5);
-  white-space: nowrap;
-}
-
-.layout-editor-panel__controls {
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  margin-bottom: 14px;
-}
-
-.layout-editor-panel__controls h3 {
-  margin: 0;
-  font-size: 0.95rem;
-  color: #ffd6e0;
-}
-
-.layout-editor-panel__controls label {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 8px;
-  align-items: center;
-  font-size: 0.72rem;
-  color: rgba(255, 248, 244, 0.75);
-}
-
-.layout-editor-panel__controls label input[type='range'] {
-  grid-column: 1 / -1;
-  width: 100%;
-}
-
-.layout-editor-panel__controls em {
-  font-style: normal;
-  font-size: 0.7rem;
-  color: #e0b46a;
-}
-
-.layout-editor-panel__toggles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.layout-editor-panel__toggles button,
-.layout-editor-panel__full,
-.layout-editor-panel__foot button {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff8f4;
-  padding: 8px 10px;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-
-.layout-editor-panel__toggles button.is-on {
-  background: rgba(196, 107, 122, 0.35);
-  border-color: #c46b7a;
-}
-
-.layout-editor-panel__full {
-  width: 100%;
-}
-
-.layout-editor-panel__foot {
-  display: grid;
-  gap: 6px;
-}
-
-.layout-editor-panel__primary {
-  background: linear-gradient(135deg, #c46b7a, #8b3a4b) !important;
-  border-color: transparent !important;
-}
-
-.layout-editor-panel__danger {
-  color: #ffb4c0 !important;
-}
-
-.layout-editor-panel__defaults {
-  margin: 12px 0 0;
-  font-size: 0.65rem;
-  color: rgba(255, 248, 244, 0.4);
-  line-height: 1.4;
-}
-
-@media (max-width: 720px) {
-  .layout-editor-panel {
-    width: min(100vw, 100%);
-    height: min(52dvh, 420px);
-    top: auto;
-    bottom: 0;
-    border-radius: 16px 16px 0 0;
-  }
-
-  .layout-editor-fab {
-    top: auto;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-  }
-
-  .guest-experience.is-layout-editing .layout-editor-fab.is-active {
-    bottom: calc(52dvh + 12px);
-  }
-}
-
-/* ��� Device preview frame (tablet / phone edit mode) ��� */
-.layout-device-shell {
-  position: fixed;
-  inset: 0 0 0 min(340px, 92vw);
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background:
-    radial-gradient(ellipse at 30% 20%, rgba(196, 107, 122, 0.18), transparent 50%),
-    #14080c;
-  box-sizing: border-box;
-}
-
-.layout-device-chrome {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  max-width: 100%;
-}
-
-.layout-device-chrome__label {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 248, 244, 0.7);
-}
-
-.layout-device-frame {
-  position: relative;
-  border-radius: 28px;
-  overflow: hidden;
-  background: #f0d2c4;
-  box-shadow:
-    0 0 0 10px #2a1218,
-    0 0 0 12px rgba(201, 165, 93, 0.45),
-    0 28px 60px rgba(0, 0, 0, 0.45);
-  max-width: calc(100vw - min(340px, 92vw) - 48px);
-}
-
-.layout-device-frame--mobile {
-  border-radius: 32px;
-}
-
-.layout-device-frame--tablet {
-  border-radius: 22px;
-}
-
-.layout-device-frame__inner {
-  width: 100%;
-  height: 100%;
-  overflow: auto;
-  overflow-x: hidden;
-  position: relative;
-  /* Make nested 100vh / dvh resolve against the frame */
-  container-type: size;
-}
-
-/* Force phone CSS while editing phone preview (media queries use real window width) */
-html[data-preview-bp='mobile'] .palace-hero,
-html[data-preview-bp='tablet'] .palace-hero {
-  width: 100%;
-  height: 100%;
-  min-height: 100%;
-  max-height: none;
-}
-
-html[data-preview-bp='mobile'] .palace-hero__stage,
-html[data-preview-bp='tablet'] .palace-hero__stage {
-  width: 100%;
-}
-
-html[data-preview-bp='mobile'] .palace-hero__florals,
-html[data-preview-bp='tablet'] .palace-hero__florals {
-  width: 100%;
-}
-
-html[data-preview-bp='mobile'] .palace-hero__bg,
-html[data-preview-bp='tablet'] .palace-hero__bg {
-  background-image: var(--palace-bg-mobile) !important;
-}
-
-html[data-preview-bp='mobile'] .palace-hero__arch {
-  width: 130%;
-  height: 95%;
-  top: 1.5%;
-  object-position: center top;
-}
-
-html[data-preview-bp='mobile'] .palace-hero__details {
-  top: 26%;
-  width: min(52%, 235px);
-}
-
-html[data-preview-bp='mobile'] .palace-hero__welcome {
-  font-size: 0.5rem;
-  letter-spacing: 0.12em;
-  margin-bottom: 0.3rem;
-}
-
-html[data-preview-bp='mobile'] .palace-hero__name {
-  font-size: clamp(1.7rem, 8.4cqw, 2.25rem);
-}
-
-html[data-preview-bp='mobile'] .palace-hero__couple {
-  height: 28%;
-  bottom: 16%;
-}
-
-html[data-preview-bp='mobile'] .palace-hero__florals {
-  height: 42%;
-  bottom: -8%;
-}
-
-html[data-preview-bp='mobile'] .palace-hero__flower {
-  width: 62%;
-  max-width: none;
-}
-
-html[data-preview-bp='mobile'] .palace-hero__flower--left {
-  left: -8%;
-}
-
-html[data-preview-bp='mobile'] .palace-hero__flower--right {
-  right: -8%;
-}
-
-html[data-preview-bp='tablet'] .palace-hero__arch {
-  width: 120%;
-  height: 96%;
-}
-
-html[data-preview-bp='tablet'] .palace-hero__flower {
-  width: 52%;
-  max-width: none;
-}
-
-html[data-preview-bp='tablet'] .palace-hero__florals {
-  height: 40%;
-  bottom: -6%;
-}
-
-html[data-preview-bp='mobile'] .guest-experience--royal,
-html[data-preview-bp='tablet'] .guest-experience--royal {
-  min-height: 100%;
-}
-
-html[data-preview-bp='mobile'] .layout-editor-fab,
-html[data-preview-bp='tablet'] .layout-editor-fab {
-  right: 12px;
-}
-
-@media (max-width: 900px) {
-  .layout-device-shell {
-    inset: 0 0 min(52dvh, 420px) 0;
-    padding-top: 52px;
-  }
-
-  .layout-device-frame {
-    max-width: calc(100vw - 24px);
-  }
-}

@@ -1,32 +1,30 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import gsap from 'gsap'
 import { useInvitationStore } from '../../store/invitationStore'
 import { useSceneStore } from '../../store/sceneStore'
-import { useLayoutEditorStore } from '../../store/layoutEditorStore'
-import { EditableLayer } from '../editor/EditableLayer'
 
 const ASSETS = {
   bg: '/invitation/royal/Dreamy-Pink-Palace-Lake-Terrace.webp',
-  bgMobile: '/invitation/royal/Romantic-Palace-Terrace-by-the-Lake.webp',
   arch: '/invitation/royal/palace-arch.webp',
   couple: '/invitation/royal/couple-arch.webp',
   flower: '/invitation/royal/flower.webp',
   birds: '/invitation/royal/Pink-Birds.webp',
   garland: '/invitation/royal/Watercolor_Pink_Floral_Garland_Divider-removebg-preview.png',
-  lantern: '/invitation/royal/lantern.webp',
 }
 
 const INTRO_TARGETS =
   '.palace-hero__arch, .palace-hero__flower, .palace-hero__couple, .palace-hero__welcome, .palace-hero__name, .palace-hero__amp, .palace-hero__scroll, .palace-hero__birds, .palace-hero__garland'
+
+/** Big-display composition — cover-scaled to fill every device (no letterbox bars) */
+const DESIGN = { w: 1440, h: 900 }
 
 export function PalaceHero() {
   const invitation = useInvitationStore((s) => s.invitation)
   const markScrollReady = useSceneStore((s) => s.markScrollReady)
   const setPhase = useSceneStore((s) => s.setPhase)
   const unlockInteraction = useSceneStore((s) => s.unlockInteraction)
-  const editorEnabled = useLayoutEditorStore((s) => s.enabled)
   const rootRef = useRef<HTMLElement>(null)
-  /** Intro must run once — re-running on editor close causes blink / zoom flash */
+  const canvasRef = useRef<HTMLDivElement>(null)
   const introDoneRef = useRef(false)
 
   const bride =
@@ -37,6 +35,58 @@ export function PalaceHero() {
     invitation?.couple?.groom_full_name ||
     invitation?.couple?.groom_first_name ||
     'Groom'
+
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+
+    // Drop old layout-editor saves so they never fight CSS again
+    try {
+      localStorage.removeItem('wb-palace-layout-v4')
+      localStorage.removeItem('wb-palace-layout-v3')
+      localStorage.removeItem('wb-palace-layout-v2')
+    } catch {
+      /* ignore */
+    }
+
+    const apply = () => {
+      const rw = root.clientWidth || window.innerWidth
+      const rh = root.clientHeight || window.innerHeight
+      const { w: designW, h: designH } = DESIGN
+      // Always full-screen cover — no letterbox. Flower recipe stays locked.
+      const scale = Math.max(rw / designW, rh / designH)
+
+      root.style.setProperty('--design-w', `${designW}px`)
+      root.style.setProperty('--design-h', `${designH}px`)
+      root.style.setProperty('--palace-scale', String(scale))
+      // Locked big-display flower recipe — never rewrite per breakpoint
+      root.style.setProperty('--flower-side', '27%')
+      root.style.setProperty('--flower-w', '17%')
+      root.style.setProperty('--flower-bottom', '8%')
+      root.style.setProperty('--florals-bottom', '-8%')
+      root.style.setProperty('--florals-height', '38%')
+      root.style.setProperty('--garland-bottom', '-22%')
+      root.style.setProperty('--garland-w', 'min(92%, 1000px)')
+      root.classList.add('is-cover-fit', 'is-canvas-center')
+      root.classList.remove(
+        'is-contain-fit',
+        'is-side-bleed',
+        'is-canvas-top',
+        'is-wide-fit',
+        'is-compact-fit',
+        'is-letterbox',
+      )
+    }
+
+    apply()
+    const ro = new ResizeObserver(apply)
+    ro.observe(root)
+    window.addEventListener('orientationchange', apply)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('orientationchange', apply)
+    }
+  }, [])
 
   useEffect(() => {
     const root = rootRef.current
@@ -50,7 +100,6 @@ export function PalaceHero() {
       introDoneRef.current = true
       root.classList.remove('is-introducing')
       root.classList.add('is-opened', 'is-intro-done')
-      // Opacity only — never clear/set transform (layout editor + CSS own it)
       gsap.set(q('.palace-hero__bg'), { autoAlpha: 1 })
       gsap.set(q(INTRO_TARGETS), { autoAlpha: 1 })
       setPhase('STAGE_REVEAL')
@@ -58,7 +107,6 @@ export function PalaceHero() {
       unlockInteraction()
     }
 
-    // Already revealed (e.g. editor closed) — stay put, no blink
     if (introDoneRef.current) {
       finish()
       return () => {
@@ -70,18 +118,9 @@ export function PalaceHero() {
     root.classList.remove('is-intro-done')
     setPhase('HALL_ENTERING')
 
-    // Layout editor / ?edit= : show final state immediately
-    if (editorEnabled || new URLSearchParams(window.location.search).has('edit')) {
-      finish()
-      return () => {
-        alive = false
-      }
-    }
-
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const s = reduced ? 0.55 : 1
 
-    // Fade only — never scale/zoom. Keep bg visible so terrace never blinks.
     gsap.set(q('.palace-hero__bg'), { autoAlpha: 1 })
     gsap.set(q('.palace-hero__birds'), { autoAlpha: 0 })
     gsap.set(q('.palace-hero__arch'), { autoAlpha: 0 })
@@ -113,40 +152,30 @@ export function PalaceHero() {
       window.clearTimeout(failSafe)
       tl.kill()
     }
-    // editorEnabled intentionally omitted — toggling edit must not re-run intro
   }, [markScrollReady, setPhase, unlockInteraction])
 
-  // Entering edit mode: snap to final visibility without replaying intro
-  useEffect(() => {
-    if (!editorEnabled || !introDoneRef.current) return
-    const root = rootRef.current
-    if (!root) return
-    root.classList.add('is-opened', 'is-intro-done')
-    root.classList.remove('is-introducing')
-    const q = gsap.utils.selector(root)
-    gsap.set(q('.palace-hero__bg'), { autoAlpha: 1 })
-    gsap.set(q(INTRO_TARGETS), { autoAlpha: 1 })
-  }, [editorEnabled])
+  const bgStyle = { backgroundImage: `url(${ASSETS.bg})` } as CSSProperties
 
   return (
     <section
-      className={`palace-hero palace-hero--sticky is-opened${editorEnabled ? ' is-layout-editing' : ''}`}
+      className="palace-hero palace-hero--sticky is-opened"
       ref={rootRef}
       aria-label="Wedding invitation hero"
+      style={
+        {
+          ['--design-w' as string]: `${DESIGN.w}px`,
+          ['--design-h' as string]: `${DESIGN.h}px`,
+          ['--palace-bg' as string]: `url(${ASSETS.bg})`,
+        } as CSSProperties
+      }
     >
-      <div className="palace-hero__viewport">
-        <div
-          className="palace-hero__bg"
-          style={
-            {
-              backgroundImage: `url(${ASSETS.bg})`,
-              ['--palace-bg-mobile']: `url(${ASSETS.bgMobile})`,
-            } as CSSProperties
-          }
-          aria-hidden
-        />
+      {/* Fills side letterbox — same terrace, cover (no white bars) */}
+      <div className="palace-hero__bg-bleed" style={bgStyle} aria-hidden />
 
-        <EditableLayer id="birds" className="editable-layer--fill">
+      <div className="palace-hero__canvas" ref={canvasRef}>
+        <div className="palace-hero__viewport">
+          <div className="palace-hero__bg" style={bgStyle} aria-hidden />
+
           <div
             className="palace-hero__birds palace-hero__birds--sheet"
             style={{ ['--bird-sheet' as string]: `url(${ASSETS.birds})` }}
@@ -158,21 +187,17 @@ export function PalaceHero() {
                 className="palace-hero__bird"
                 style={{
                   top: `${5 + i * 3.8}%`,
-                  width: `${42 + (i % 3) * 8}px`,
+                  width: `${3.2 + (i % 3) * 0.6}%`,
                   animationDuration: `${22 + i * 2.4}s`,
                   animationDelay: `${-i * 3.1}s`,
                 }}
               />
             ))}
           </div>
-        </EditableLayer>
 
-        <div className="palace-hero__stage">
-          <div className="palace-hero__layer palace-hero__layer--arch">
-            <EditableLayer id="arch" className="editable-layer--fill">
+          <div className="palace-hero__stage">
+            <div className="palace-hero__layer palace-hero__layer--arch">
               <img className="palace-hero__arch" src={ASSETS.arch} alt="" aria-hidden />
-            </EditableLayer>
-            <EditableLayer id="details" className="editable-layer--fill">
               <div className="palace-hero__details">
                 <p className="palace-hero__welcome">
                   <span>you are cordially invited</span>
@@ -186,37 +211,34 @@ export function PalaceHero() {
                   <span className="palace-hero__name palace-hero__name--bride">{bride}</span>
                 </h1>
               </div>
-            </EditableLayer>
-          </div>
+            </div>
 
-          <div className="palace-hero__layer palace-hero__layer--couple">
-            <EditableLayer id="couple" className="editable-layer--fill">
+            <div className="palace-hero__layer palace-hero__layer--couple">
               <img className="palace-hero__couple" src={ASSETS.couple} alt={`${groom} & ${bride}`} />
-            </EditableLayer>
+            </div>
           </div>
         </div>
-      </div>
 
-      <EditableLayer id="florals" className="palace-hero__florals" groupPassThrough>
-        <div className="palace-hero__garland-slot">
-          <EditableLayer id="garland" className="palace-hero__garland-wrap">
-            <img className="palace-hero__garland" src={ASSETS.garland} alt="" />
-          </EditableLayer>
+        <div className="palace-hero__florals" aria-hidden>
+          <div className="palace-hero__flower palace-hero__flower--left">
+            <img src={ASSETS.flower} alt="" />
+          </div>
+          <div className="palace-hero__flower palace-hero__flower--right">
+            <img src={ASSETS.flower} alt="" />
+          </div>
         </div>
-        <EditableLayer id="flowerLeft" className="palace-hero__flower palace-hero__flower--left">
-          <img src={ASSETS.flower} alt="" />
-        </EditableLayer>
-        <EditableLayer id="flowerRight" className="palace-hero__flower palace-hero__flower--right">
-          <img src={ASSETS.flower} alt="" />
-        </EditableLayer>
-      </EditableLayer>
 
-      <EditableLayer id="scroll" className="editable-layer--scroll">
+        {/* Horizontal vine — same baseline as Scroll so they overlap */}
+        <div className="palace-hero__garland-slot" aria-hidden>
+          <div className="palace-hero__garland-wrap">
+            <img className="palace-hero__garland" src={ASSETS.garland} alt="" />
+          </div>
+        </div>
+
         <button
           type="button"
           className="palace-hero__scroll"
           onClick={() => {
-            if (editorEnabled) return
             document.querySelector('.scroll-sections')?.scrollIntoView({ behavior: 'smooth' })
           }}
           aria-label="Scroll down"
@@ -226,7 +248,7 @@ export function PalaceHero() {
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
-      </EditableLayer>
+      </div>
     </section>
   )
 }
