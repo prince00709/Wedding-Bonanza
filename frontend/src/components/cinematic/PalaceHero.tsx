@@ -53,8 +53,13 @@ export function PalaceHero() {
       const rw = root.clientWidth || window.innerWidth
       const rh = root.clientHeight || window.innerHeight
       const { w: designW, h: designH } = DESIGN
-      // Always full-screen cover — no letterbox. Flower recipe stays locked.
-      const scale = Math.max(rw / designW, rh / designH)
+      const containScale = Math.min(rw / designW, rh / designH) * 0.98
+      const coverScale = Math.max(rw / designW, rh / designH)
+      // Wide / big displays: cover crops the bottom (flowers cut) → use contain
+      // Tall phones: contain letterboxes → use cover for full-screen
+      const coverCropsBottom = rw / designW > rh / designH
+      const scale = coverCropsBottom ? containScale : coverScale
+      const useCover = !coverCropsBottom
 
       root.style.setProperty('--design-w', `${designW}px`)
       root.style.setProperty('--design-h', `${designH}px`)
@@ -67,15 +72,11 @@ export function PalaceHero() {
       root.style.setProperty('--florals-height', '38%')
       root.style.setProperty('--garland-bottom', '-22%')
       root.style.setProperty('--garland-w', 'min(92%, 1000px)')
-      root.classList.add('is-cover-fit', 'is-canvas-center')
-      root.classList.remove(
-        'is-contain-fit',
-        'is-side-bleed',
-        'is-canvas-top',
-        'is-wide-fit',
-        'is-compact-fit',
-        'is-letterbox',
-      )
+      root.classList.toggle('is-cover-fit', useCover)
+      root.classList.toggle('is-contain-fit', !useCover)
+      root.classList.toggle('is-side-bleed', !useCover)
+      root.classList.add('is-canvas-center')
+      root.classList.remove('is-canvas-top', 'is-wide-fit', 'is-compact-fit', 'is-letterbox')
     }
 
     apply()
@@ -143,7 +144,7 @@ export function PalaceHero() {
     tl.to(q('.palace-hero__name--groom'), { autoAlpha: 1, duration: 0.5 * s }, 3.55 * s)
     tl.to(q('.palace-hero__amp'), { autoAlpha: 1, duration: 0.3 * s }, 3.9 * s)
     tl.to(q('.palace-hero__name--bride'), { autoAlpha: 1, duration: 0.5 * s }, 4.15 * s)
-    tl.to(q('.palace-hero__scroll'), { autoAlpha: 0.85, duration: 0.35 * s }, 4.55 * s)
+    tl.to(q('.palace-hero__scroll'), { autoAlpha: 1, duration: 0.35 * s }, 4.55 * s)
 
     const failSafe = window.setTimeout(finish, Math.ceil(6500 * s))
 
@@ -228,27 +229,29 @@ export function PalaceHero() {
           </div>
         </div>
 
-        {/* Horizontal vine — same baseline as Scroll so they overlap */}
         <div className="palace-hero__garland-slot" aria-hidden>
           <div className="palace-hero__garland-wrap">
             <img className="palace-hero__garland" src={ASSETS.garland} alt="" />
           </div>
         </div>
+      </div>
 
-        <button
-          type="button"
-          className="palace-hero__scroll"
-          onClick={() => {
-            document.querySelector('.scroll-sections')?.scrollIntoView({ behavior: 'smooth' })
-          }}
-          aria-label="Scroll down"
-        >
-          <span>Scroll</span>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      {/* Outside canvas so cover-scale never crops it — always on screen */}
+      <button
+        type="button"
+        className="palace-hero__scroll"
+        onClick={() => {
+          document.querySelector('.scroll-sections')?.scrollIntoView({ behavior: 'smooth' })
+        }}
+        aria-label="Scroll down"
+      >
+        <span className="palace-hero__scroll-label">Scroll</span>
+        <span className="palace-hero__scroll-icon" aria-hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25">
             <path d="m6 9 6 6 6-6" />
           </svg>
-        </button>
-      </div>
+        </span>
+      </button>
     </section>
   )
 }
