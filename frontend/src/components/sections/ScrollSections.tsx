@@ -1,0 +1,356 @@
+import { useEffect, useMemo, useState } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { submitRsvp } from '../../lib/api'
+import { useInvitationStore } from '../../store/invitationStore'
+import { FloralTop, SectionLanterns, SkyLanterns } from '../royal/RoyalDecor'
+import { SaveTheDate } from '../royal/SaveTheDate'
+import { PhotoCarousel } from '../royal/PhotoCarousel'
+import { FunctionsCarousel } from '../royal/FunctionsCarousel'
+
+gsap.registerPlugin(ScrollTrigger)
+
+const FALLBACK_GALLERY = [1, 2, 3, 4, 5, 6].map((n) => ({
+  id: `fallback-${n}`,
+  src: `/invitation/royal/gallery-${n}.png`,
+  alt: `Memory ${n}`,
+}))
+
+export function ScrollSections({ slug }: { slug: string }) {
+  const invitation = useInvitationStore((s) => s.invitation)
+  const [rsvpStatus, setRsvpStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
+  const [attendance, setAttendance] = useState<'attending' | 'not_attending'>('attending')
+  const [selectedEvents, setSelectedEvents] = useState<string[]>(['All Events'])
+  const [form, setForm] = useState({
+    guest_name: '',
+    email: '',
+    phone: '',
+    guest_count: 1,
+    message: '',
+  })
+
+  const venue = invitation?.venues?.[0]
+  const couple = invitation?.couple
+  const family = invitation?.family || []
+  const groomParents = family.filter((f) => f.side === 'groom')
+  const brideParents = family.filter((f) => f.side === 'bride')
+
+  const assetUrl = useMemo(() => {
+    return (path?: string | null) => {
+      if (!path) return ''
+      if (path.startsWith('http')) return path
+      return `http://127.0.0.1:8000/storage/${path.replace(/^\/?storage\//, '')}`
+    }
+  }, [])
+
+  const galleryPhotos = useMemo(() => {
+    const fromApi =
+      invitation?.gallery?.map((g) => ({
+        id: g.id,
+        src: assetUrl(g.image_path),
+        alt: g.title || g.caption || 'Gallery',
+      })) || []
+    return fromApi.length ? fromApi : FALLBACK_GALLERY
+  }, [invitation?.gallery, assetUrl])
+
+  const eventChoices = useMemo(() => {
+    const titles = invitation?.events?.map((e) => e.title) || []
+    return ['All Events', ...titles]
+  }, [invitation?.events])
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.utils.toArray<HTMLElement>('.invite-section').forEach((section) => {
+        gsap.fromTo(
+          section,
+          { opacity: 0.35, y: 36 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.9,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: section, start: 'top 88%' },
+          },
+        )
+      })
+    })
+    return () => ctx.revert()
+  }, [invitation?.id])
+
+  if (!invitation) return null
+
+  const toggleEvent = (label: string) => {
+    if (label === 'All Events') {
+      setSelectedEvents(['All Events'])
+      return
+    }
+    setSelectedEvents((prev) => {
+      const withoutAll = prev.filter((p) => p !== 'All Events')
+      if (withoutAll.includes(label)) {
+        const next = withoutAll.filter((p) => p !== label)
+        return next.length ? next : ['All Events']
+      }
+      return [...withoutAll, label]
+    })
+  }
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setRsvpStatus('loading')
+    try {
+      await submitRsvp(slug, {
+        ...form,
+        attendance,
+        meal_preference: selectedEvents.join(', '),
+      })
+      setRsvpStatus('success')
+      setForm({ guest_name: '', email: '', phone: '', guest_count: 1, message: '' })
+    } catch {
+      setRsvpStatus('error')
+    }
+  }
+
+  const mapEmbed =
+    venue?.map_embed_url ||
+    (venue?.latitude && venue?.longitude
+      ? `https://www.openstreetmap.org/export/embed.html?bbox=${venue.longitude - 0.02}%2C${venue.latitude - 0.02}%2C${venue.longitude + 0.02}%2C${venue.latitude + 0.02}&layer=mapnik&marker=${venue.latitude}%2C${venue.longitude}`
+      : 'https://www.openstreetmap.org/export/embed.html?bbox=70.89%2C26.90%2C70.93%2C26.93&layer=mapnik')
+
+  const venueLine = venue
+    ? [venue.name, venue.city].filter(Boolean).join(', ')
+    : invitation.wedding_date
+      ? undefined
+      : undefined
+
+  return (
+    <div className="scroll-sections scroll-sections--royal">
+      <section className="invite-section royal-meet royal-meet--continue">
+        <div className="royal-seam royal-seam--no-garland" aria-hidden>
+          <SectionLanterns />
+        </div>
+        <SkyLanterns count={6} />
+
+        <p className="quote-text">
+          {invitation.invitation_message ||
+            'With immense joy, we invite you to celebrate this special occasion with us. Your presence, love, and blessings will make this celebration truly memorable. ❤️'}
+        </p>
+
+        {couple && (
+          <>
+            <p className="eyebrow royal-script">Getting to Know Us</p>
+            <h2>Meet The Couple</h2>
+            <div className="royal-rule" />
+            <p className="lead">Two hearts, one beautiful journey together.</p>
+            <p className="royal-hashtag">#ForeverTogether</p>
+
+            <div className="royal-couple-row">
+              <article className="royal-person">
+                <div className="royal-arch-frame">
+                  <img className="royal-arch-frame__ornament" src="/invitation/royal/Gold-Floral-Arch.webp" alt="" aria-hidden />
+                  <img
+                    className="royal-arch-frame__photo"
+                    src={assetUrl(couple.groom_photo) || '/invitation/royal/groom.png'}
+                    alt={couple.groom_full_name}
+                  />
+                </div>
+                <p className="meta">The Groom</p>
+                <h3>{couple.groom_full_name}</h3>
+                {groomParents[0] && <p className="royal-parent-line">{groomParents.map((p) => p.name).join(' & ')}</p>}
+                {!groomParents.length && couple.groom_bio && <p className="royal-parent-line">{couple.groom_bio}</p>}
+              </article>
+
+              <div className="royal-couple-divider" aria-hidden>
+                <span />
+              </div>
+
+              <article className="royal-person">
+                <div className="royal-arch-frame">
+                  <img className="royal-arch-frame__ornament" src="/invitation/royal/Gold-Floral-Arch.webp" alt="" aria-hidden />
+                  <img
+                    className="royal-arch-frame__photo"
+                    src={assetUrl(couple.bride_photo) || '/invitation/royal/bride.png'}
+                    alt={couple.bride_full_name}
+                  />
+                </div>
+                <p className="meta">The Bride</p>
+                <h3>{couple.bride_full_name}</h3>
+                {brideParents[0] && <p className="royal-parent-line">{brideParents.map((p) => p.name).join(' & ')}</p>}
+                {!brideParents.length && couple.bride_bio && <p className="royal-parent-line">{couple.bride_bio}</p>}
+              </article>
+            </div>
+
+            <img className="royal-meet__fountain" src="/invitation/royal/Tiered-Fountain.webp" alt="" aria-hidden />
+            <p className="royal-save__quote">
+              “
+              {couple.couple_story ||
+                'Two hearts, one beautiful journey — tied with a sacred thread and a garland of jasmine.'}
+              ”
+            </p>
+          </>
+        )}
+      </section>
+
+      {invitation.wedding_date && (
+        <SaveTheDate
+          weddingDate={invitation.wedding_date}
+          venueLine={venueLine || (venue ? venue.name : undefined)}
+          quote={undefined}
+        />
+      )}
+
+      <section className="invite-section royal-gallery-section">
+        <FloralTop />
+        <SectionLanterns />
+        <SkyLanterns count={5} />
+        <p className="eyebrow royal-script">Captured Moments</p>
+        <h2>Photo Memories</h2>
+        <p className="lead">Every smile, every laugh, every stolen glance — captured forever.</p>
+        <PhotoCarousel photos={galleryPhotos} />
+      </section>
+
+      {invitation.events?.length > 0 && (
+        <div className="royal-functions-wrap">
+          <SkyLanterns count={7} />
+          <FunctionsCarousel events={invitation.events} mapUrl={venue?.map_link} />
+        </div>
+      )}
+
+      <section className="invite-section royal-rsvp" id="rsvp">
+        <FloralTop />
+        <SectionLanterns />
+        <p className="eyebrow royal-script">Kindly Respond</p>
+        <h2>Will You Be Joining Us?</h2>
+        <p className="lead">We would love to know if you&apos;ll be celebrating with us.</p>
+
+        <div className="royal-rsvp__grid">
+          <form className="royal-rsvp__form glass-card" onSubmit={onSubmit}>
+            <div className="royal-attendance">
+              <button
+                type="button"
+                className={attendance === 'attending' ? 'is-active' : ''}
+                onClick={() => setAttendance('attending')}
+              >
+                ✓ With joy, we will be there
+              </button>
+              <button
+                type="button"
+                className={attendance === 'not_attending' ? 'is-active is-no' : ''}
+                onClick={() => setAttendance('not_attending')}
+              >
+                ✕ With regret, we cannot
+              </button>
+            </div>
+
+            {eventChoices.length > 1 && (
+              <fieldset className="royal-event-picks">
+                <legend>Which celebration(s) will you join?</legend>
+                <div>
+                  {eventChoices.map((label) => (
+                    <label key={label} className={selectedEvents.includes(label) ? 'is-on' : ''}>
+                      <input
+                        type="checkbox"
+                        checked={selectedEvents.includes(label)}
+                        onChange={() => toggleEvent(label)}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            <label>
+              Your Name *
+              <input
+                required
+                value={form.guest_name}
+                onChange={(e) => setForm({ ...form, guest_name: e.target.value })}
+              />
+            </label>
+            <label>
+              Email *
+              <input
+                required
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+            </label>
+            <label>
+              Mobile Number (optional)
+              <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            </label>
+            <label>
+              Number of Guests *
+              <div className="royal-stepper">
+                <button type="button" onClick={() => setForm((f) => ({ ...f, guest_count: Math.max(1, f.guest_count - 1) }))}>
+                  −
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={form.guest_count}
+                  onChange={(e) => setForm({ ...form, guest_count: Number(e.target.value) })}
+                />
+                <button type="button" onClick={() => setForm((f) => ({ ...f, guest_count: Math.min(20, f.guest_count + 1) }))}>
+                  +
+                </button>
+              </div>
+            </label>
+            <label className="full">
+              Message
+              <textarea rows={3} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
+            </label>
+            <button className="royal-btn royal-btn--solid royal-btn--wide" type="submit" disabled={rsvpStatus === 'loading'}>
+              {rsvpStatus === 'loading' ? 'Sending…' : 'Send RSVP'}
+            </button>
+            {rsvpStatus === 'success' && <p className="success">Thank you — your RSVP has been received.</p>}
+            {rsvpStatus === 'error' && <p className="error">Something went wrong. Please try again.</p>}
+          </form>
+
+          <div className="royal-rsvp__map glass-card">
+            <iframe title="Venue map" src={mapEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+          </div>
+        </div>
+      </section>
+
+      <section
+        className="invite-section royal-closing"
+        style={{ backgroundImage: `url(/invitation/royal/Sunset-Terrace.webp)` }}
+      >
+        <div className="royal-closing__veil" />
+        <img
+          className="royal-closing__side"
+          src="/invitation/royal/Romantic-Palace-Terrace-by-the-Lake.webp"
+          alt=""
+          aria-hidden
+        />
+        <div className="royal-closing__copy">
+          <p className="royal-closing__quote">
+            {invitation.closing_message || 'Two souls, one heart, one beautiful journey.'}
+          </p>
+          {couple && (
+            <h2>
+              {couple.groom_first_name || couple.groom_full_name.split(' ')[0]} &{' '}
+              {couple.bride_first_name || couple.bride_full_name.split(' ')[0]}
+            </h2>
+          )}
+          <div className="royal-rule royal-rule--gold" />
+          <p className="lead">Thank You for Being Part of Our Celebration</p>
+          {invitation.wedding_date && (
+            <p className="meta">
+              {new Date(invitation.wedding_date).toLocaleDateString(undefined, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
+              {venueLine ? ` · ${venueLine}` : ''}
+            </p>
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}
