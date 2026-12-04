@@ -23,9 +23,11 @@ export function PalaceHero() {
   const markScrollReady = useSceneStore((s) => s.markScrollReady)
   const setPhase = useSceneStore((s) => s.setPhase)
   const unlockInteraction = useSceneStore((s) => s.unlockInteraction)
+  const showScroll = useSceneStore((s) => s.showScroll)
   const rootRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
   const introDoneRef = useRef(false)
+  const applyScaleRef = useRef<(() => void) | null>(null)
 
   const bride =
     invitation?.couple?.bride_full_name ||
@@ -49,9 +51,19 @@ export function PalaceHero() {
       /* ignore */
     }
 
+    const measure = () => {
+      const vv = window.visualViewport
+      const vW = Math.round(vv?.width ?? window.innerWidth)
+      const vH = Math.round(vv?.height ?? window.innerHeight)
+      const rect = root.getBoundingClientRect()
+      // First paint after call→hero can report a collapsed/odd box; fall back to viewport
+      const rw = rect.width > vW * 0.5 ? Math.round(rect.width) : root.clientWidth > vW * 0.5 ? root.clientWidth : vW
+      const rh = rect.height > vH * 0.5 ? Math.round(rect.height) : root.clientHeight > vH * 0.5 ? root.clientHeight : vH
+      return { rw: Math.max(rw, 1), rh: Math.max(rh, 1) }
+    }
+
     const apply = () => {
-      const rw = root.clientWidth || window.innerWidth
-      const rh = root.clientHeight || window.innerHeight
+      const { rw, rh } = measure()
       const { w: designW, h: designH } = DESIGN
       const containScale = Math.min(rw / designW, rh / designH) * 0.98
       const coverScale = Math.max(rw / designW, rh / designH)
@@ -79,15 +91,52 @@ export function PalaceHero() {
       root.classList.remove('is-canvas-top', 'is-wide-fit', 'is-compact-fit', 'is-letterbox')
     }
 
-    apply()
-    const ro = new ResizeObserver(apply)
+    // Remeasure across first frames — initial big-display size is often wrong once
+    const schedule = () => {
+      apply()
+      requestAnimationFrame(() => {
+        apply()
+        requestAnimationFrame(apply)
+      })
+    }
+    applyScaleRef.current = schedule
+
+    schedule()
+    const ro = new ResizeObserver(schedule)
     ro.observe(root)
-    window.addEventListener('orientationchange', apply)
+    if (document.body) ro.observe(document.body)
+    window.addEventListener('resize', schedule)
+    window.addEventListener('orientationchange', schedule)
+    window.visualViewport?.addEventListener('resize', schedule)
+    window.visualViewport?.addEventListener('scroll', schedule)
+    void document.fonts?.ready?.then(schedule)
+    const t1 = window.setTimeout(schedule, 50)
+    const t2 = window.setTimeout(schedule, 200)
+    const t3 = window.setTimeout(schedule, 600)
+
     return () => {
       ro.disconnect()
-      window.removeEventListener('orientationchange', apply)
+      window.removeEventListener('resize', schedule)
+      window.removeEventListener('orientationchange', schedule)
+      window.visualViewport?.removeEventListener('resize', schedule)
+      window.visualViewport?.removeEventListener('scroll', schedule)
+      window.clearTimeout(t1)
+      window.clearTimeout(t2)
+      window.clearTimeout(t3)
+      applyScaleRef.current = null
     }
   }, [])
+
+  // Scrollbar / sections appearing changes viewport width — remeasure like a resize
+  useEffect(() => {
+    if (!showScroll) return
+    const id = window.setTimeout(() => applyScaleRef.current?.(), 30)
+    const id2 = window.setTimeout(() => applyScaleRef.current?.(), 180)
+    return () => {
+      window.clearTimeout(id)
+      window.clearTimeout(id2)
+    }
+  }, [showScroll])
 
   useEffect(() => {
     const root = rootRef.current
@@ -106,6 +155,7 @@ export function PalaceHero() {
       setPhase('STAGE_REVEAL')
       markScrollReady()
       unlockInteraction()
+      applyScaleRef.current?.()
     }
 
     if (introDoneRef.current) {

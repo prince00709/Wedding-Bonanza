@@ -315,17 +315,19 @@ export function ScrollSections({ slug }: { slug: string }) {
         </div>
       </section>
 
-      <section
-        className="invite-section royal-closing"
-        style={{ backgroundImage: `url(/invitation/royal/Sunset-Terrace.webp)` }}
-      >
-        <div className="royal-closing__veil" />
-        <img
-          className="royal-closing__side"
-          src="/invitation/royal/Romantic-Palace-Terrace-by-the-Lake.webp"
-          alt=""
+      <section className="invite-section royal-closing">
+        <div
+          className="royal-closing__scene"
+          style={{ backgroundImage: `url(/invitation/royal/Sunset-Terrace.webp)` }}
           aria-hidden
-        />
+        >
+          <img
+            className="royal-closing__side"
+            src="/invitation/royal/Romantic-Palace-Terrace-by-the-Lake.webp"
+            alt=""
+          />
+          <div className="royal-closing__veil" />
+        </div>
         <div className="royal-closing__copy">
           <p className="royal-closing__quote">
             {invitation.closing_message || 'Two souls, one heart, one beautiful journey.'}
