@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type R
 import { Link } from 'react-router-dom'
 import { SiteShell } from '../site/SiteShell'
 import { usePageMeta } from '../site/usePageMeta'
-import { EASE, ensureGsap, prefersReducedMotion } from '../site/motion'
 import { useReveals } from '../site/useReveals'
 import { useSectionPager } from '../site/useSectionPager'
 import { THEME_WORLDS, worldFor, worldVars } from '../site/siteData'
@@ -29,9 +28,11 @@ export function Pricing() {
   const [designs, setDesigns] = useState<Design[] | null>(null)
   const [addons, setAddons] = useState<Addon[]>([])
   const [lit, setLit] = useState(0)
+  const [cardsReady, setCardsReady] = useState(false)
   const page = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
   useSectionPager()
-  useReveals(page, [designs === null])
+  useReveals(page, [addons.length > 0], { bounce: true, replay: true })
 
   useEffect(() => {
     const order = (slug: string) => {
@@ -47,18 +48,17 @@ export function Pricing() {
   }, [])
 
   useEffect(() => {
-    const el = page.current
-    if (!el || prefersReducedMotion()) return
-    const { gsap } = ensureGsap()
-    const ctx = gsap.context(() => {
-      gsap
-        .timeline({ defaults: { ease: EASE.out } })
-        .from('.pr-hero .line-mask > span', { yPercent: 112, duration: 1.2, stagger: 0.1 }, 0.1)
-        .from('.pr-hero__lede', { opacity: 0, y: 18, duration: 1 }, 0.45)
-        .from('.pr-hero__bg', { opacity: 0, scale: 1.08, duration: 2.2 }, 0)
-    }, el)
-    return () => ctx.revert()
-  }, [])
+    const grid = gridRef.current
+    if (!grid || !designs) return
+    let live = true
+    const imgs = Array.from(grid.querySelectorAll('img'))
+    const decoded = Promise.all(imgs.map((img) => img.decode().catch(() => undefined)))
+    const timeout = new Promise((r) => setTimeout(r, 1400))
+    Promise.race([decoded, timeout]).then(() => live && setCardsReady(true))
+    return () => {
+      live = false
+    }
+  }, [designs])
 
   return (
     <SiteShell>
@@ -90,19 +90,19 @@ export function Pricing() {
               </p>
             </div>
 
-            <div className="pr-grid" data-reveal="stagger">
+            <div ref={gridRef} className={`pr-grid${cardsReady ? ' is-ready' : ''}`}>
               {(designs || []).map((d, i) => {
                 const w = worldFor(d.slug)
                 return (
                   <article
                     key={d.slug}
                     className={`pr-card pr-card--${w.palette.tone}${d.featured ? ' is-featured' : ''}`}
-                    style={worldVars(w) as CSSProperties}
+                    style={{ ...worldVars(w), '--i': i } as CSSProperties}
                     onPointerEnter={() => setLit(Math.max(0, THEME_WORLDS.indexOf(w)))}
                     onFocus={() => setLit(Math.max(0, THEME_WORLDS.indexOf(w)))}
                   >
                     <div className="pr-card__art" aria-hidden>
-                      <img src={d.art?.card || w.tall} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
+                      <img src={d.art?.card || w.tall} alt="" decoding="async" />
                     </div>
                     <div className="pr-card__shade" aria-hidden />
                     <div className="pr-card__sheen" aria-hidden />
@@ -160,12 +160,21 @@ export function Pricing() {
               ))}
             </ul>
           </div>
+        </section>
 
-          {addons.length > 0 && (
-            <div className="wrap pr-extras" aria-labelledby="extras-h">
-              <div className="pr-extras__head" data-reveal>
-                <h3 id="extras-h">Extras</h3>
-                <p>Add any of these at checkout, or later from your studio.</p>
+        {addons.length > 0 && (
+          <section className="sec sec--paper pr-extras-sec" data-snap aria-labelledby="extras-h">
+            <div className="wrap pr-extras">
+              <div className="pr-extras__head">
+                <p className="kicker">Make it yours</p>
+                <h2 id="extras-h" className="display-lg" data-reveal="lines">
+                  <span className="line-mask">
+                    <span>
+                      Add a little <em>extra.</em>
+                    </span>
+                  </span>
+                </h2>
+                <p data-reveal>Add any of these at checkout, or later from your studio.</p>
               </div>
               <ul className="pr-extras__list" data-reveal="stagger">
                 {addons.map((a) => (
@@ -179,8 +188,8 @@ export function Pricing() {
                 ))}
               </ul>
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
         <section className="sec pr-pay" data-snap aria-labelledby="pay-h">
           <div className="wrap pr-pay__inner">

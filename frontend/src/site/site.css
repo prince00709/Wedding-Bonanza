@@ -790,6 +790,7 @@ html.motion-reduced .site *::after {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding-top: max(var(--section-y), calc(var(--header-h) + 2.5rem));
+    padding-top: calc(var(--header-h) + clamp(1.5rem, 5svh, 4rem));
+    padding-bottom: clamp(1.5rem, 6svh, 4.5rem);
   }
 }

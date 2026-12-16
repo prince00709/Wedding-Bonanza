@@ -30,7 +30,7 @@ function stops(): number[] {
       return
     }
     points.push(top)
-    if (height > vh * 1.2) {
+    if (height > vh + MERGE) {
       const last = top + height - vh
       for (let y = top + vh * 0.85; y < last - MERGE; y += vh * 0.85) points.push(y)
       points.push(last)
