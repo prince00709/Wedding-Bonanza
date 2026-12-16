@@ -28,6 +28,22 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'sslcommerz' => [
+        'store_id' => env('SSLCOMMERZ_STORE_ID'),
+        'store_password' => env('SSLCOMMERZ_STORE_PASSWORD'),
+        'sandbox' => env('SSLCOMMERZ_SANDBOX', true),
+    ],
+
+    'manual_payment' => [
+        'enabled' => env('MANUAL_PAYMENT_ENABLED', true),
+        'bkash_number' => env('MANUAL_PAYMENT_BKASH'),
+        'bank_details' => env('MANUAL_PAYMENT_BANK'),
+    ],
+
+    'test_payments' => env('PAYMENT_TEST_MODE', false),
+
+    'frontend_url' => env('FRONTEND_URL', 'http://127.0.0.1:5173'),
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -1,0 +1,28 @@
+---
+description: Use bundled project agent skills for UI, motion, and design work
+globs:
+alwaysApply: true
+---
+
+# Project agent skills
+
+This repo bundles skills under `Skills/`. Install (or reinstall) with:
+
+```bash
+node Skills/install.mjs
+```
+
+Installed copies live in `.cursor/skills/` (and `.claude/skills/`).
+
+## Prefer these for Wedding Bonanza UI
+
+- **impeccable** — critique, polish, layout, typeset, adapt, harden guest invite UI
+- **animate** / **review-animations** / **improve-animations** / **choreograph** — palace hero, couple float, petals, fanush, GSAP
+- **taste-skill** / **frontend-design** — avoid generic AI look; keep royal peach/palace identity
+- **krea-motion** / **krea-generate** — when generating motion or media assets
+
+## Invite-specific constraints
+
+- Keep the locked palace-hero flower composition unless the user asks to change it
+- Guest experience is Laravel + React; prefer existing CSS variables and royal section patterns
+- Read the matching `SKILL.md` before large design or motion changes

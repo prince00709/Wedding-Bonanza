@@ -90,6 +90,32 @@ export interface ThemeSetting {
   custom_css?: string | null
 }
 
+export interface ThemeCatalog {
+  id: number
+  slug: string
+  name: string
+  description?: string | null
+  preview_image?: string | null
+  status: string
+  default_tokens?: Record<string, unknown>
+  section_registry?: Array<Record<string, unknown>>
+  capabilities?: Record<string, boolean>
+  is_system?: boolean
+}
+
+export interface InvitationSection {
+  id?: number
+  surface?: string
+  theme_section_type: string
+  enabled: boolean
+  sort_order: number
+  layout_variant?: string | null
+  content?: Record<string, unknown>
+  style?: Record<string, unknown>
+  visibility?: Record<string, unknown>
+  media_refs?: number[]
+}
+
 export interface Invitation {
   id: number
   uuid: string
@@ -112,6 +138,15 @@ export interface Invitation {
   gallery: GalleryItem[]
   contacts: Contact[]
   theme?: ThemeSetting | null
+  theme_id?: number | null
+  theme_slug?: string
+  theme_catalog?: ThemeCatalog | null
+  theme_overrides?: {
+    tokens?: any
+    section_style?: any
+    custom_css?: any
+  } | null
+  sections?: InvitationSection[]
 }
 
 export interface ApiResponse<T> {

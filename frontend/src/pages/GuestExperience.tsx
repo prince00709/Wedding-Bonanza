@@ -1,70 +1,66 @@
-import { useEffect } from 'react'
-import { useParams } from 'react-router-dom'
-import Lenis from 'lenis'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { IncomingCall } from '../components/cinematic/IncomingCall'
-import { PalaceHero } from '../components/cinematic/PalaceHero'
-import { FallingPetals } from '../components/cinematic/FallingPetals'
-import { FloatingFanush } from '../components/cinematic/FloatingFanush'
-import { AmbientAudio } from '../components/cinematic/AmbientAudio'
-import { ScrollSections } from '../components/sections/ScrollSections'
+import { useEffect, useMemo } from 'react'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { useInvitationStore } from '../store/invitationStore'
 import { useSceneStore } from '../store/sceneStore'
-
-gsap.registerPlugin(ScrollTrigger)
+import { getTheme, isThemeSlug } from '../themes/registry'
+import { mergeTokens } from '../themes/types'
+import { RoyalExperience } from '../themes/royal/RoyalExperience'
+import { GardenExperience } from '../themes/garden/GardenExperience'
+import { MinimalExperience } from '../themes/minimal/MinimalExperience'
+import type { SectionInstance } from '../themes/types'
+import { recordInvitationView } from '../lib/commerce'
 
 export function GuestExperience() {
   const { slug = 'demo' } = useParams()
+  const [params] = useSearchParams()
+  const preview = params.get('preview') === '1'
+  const previewToken = params.get('token') || undefined
   const { invitation, loading, error, load, clear } = useInvitationStore()
-  const phase = useSceneStore((s) => s.phase)
-  const showScroll = useSceneStore((s) => s.showScroll)
   const resetScene = useSceneStore((s) => s.resetScene)
 
   useEffect(() => {
     resetScene()
-    void load(slug)
+    void load(slug, { preview, token: previewToken })
     return () => {
       clear()
       resetScene()
     }
-  }, [slug, load, clear, resetScene])
+  }, [slug, preview, previewToken, load, clear, resetScene])
 
   useEffect(() => {
-    if (!showScroll) return
+    let robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]')
+    if (!robots) {
+      robots = document.createElement('meta')
+      robots.name = 'robots'
+      document.head.appendChild(robots)
+    }
+    robots.content = 'noindex, nofollow'
+  }, [])
 
-    // Touch/mobile: native scroll — Lenis often can't reach the true bottom on phones
-    const coarse = window.matchMedia('(pointer: coarse)').matches
-    if (coarse) {
-      ScrollTrigger.refresh()
-      const onResize = () => ScrollTrigger.refresh()
-      window.addEventListener('resize', onResize)
-      return () => window.removeEventListener('resize', onResize)
-    }
+  const loadedSlug = invitation?.slug
+  useEffect(() => {
+    if (!loadedSlug || preview || previewToken) return
+    const key = `wb_viewed_${loadedSlug}`
+    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, '1')
+    void recordInvitationView(loadedSlug)
+  }, [loadedSlug, preview, previewToken])
 
-    const lenis = new Lenis({ duration: 1.15, smoothWheel: true })
-    lenis.on('scroll', ScrollTrigger.update)
-    const raf = (time: number) => {
-      lenis.raf(time)
-      requestAnimationFrame(raf)
-    }
-    const id = requestAnimationFrame(raf)
-    const refresh = () => {
-      lenis.resize()
-      ScrollTrigger.refresh()
-    }
-    window.addEventListener('resize', refresh)
-    window.addEventListener('load', refresh)
-    const t = window.setTimeout(refresh, 400)
-
-    return () => {
-      cancelAnimationFrame(id)
-      window.clearTimeout(t)
-      window.removeEventListener('resize', refresh)
-      window.removeEventListener('load', refresh)
-      lenis.destroy()
-    }
-  }, [showScroll])
+  const savedTheme = invitation?.theme_catalog?.slug || invitation?.theme_slug || 'royal'
+  // The public demo can be previewed in any world from the Themes and Samples pages.
+  const requestedTheme = params.get('theme')
+  const themeOverride = slug === 'demo' && requestedTheme && isThemeSlug(requestedTheme) ? requestedTheme : null
+  const themeSlug = themeOverride || savedTheme
+  const themeDef = useMemo(() => getTheme(themeSlug), [themeSlug])
+  const tokens = useMemo(
+    () =>
+      mergeTokens(
+        themeDef.tokens,
+        themeOverride && themeOverride !== savedTheme ? null : invitation?.theme_overrides?.tokens || null,
+      ),
+    [themeDef, themeOverride, savedTheme, invitation?.theme_overrides],
+  )
+  const sections = (invitation?.sections || undefined) as SectionInstance[] | undefined
 
   if (loading) {
     return (
@@ -78,28 +74,21 @@ export function GuestExperience() {
   if (error || !invitation) {
     return (
       <div className="boot-screen boot-screen--soft">
-        <h1>Invitation unavailable</h1>
-        <p>{error || 'This invitation could not be found.'}</p>
+        <h1>This invitation isn't open right now</h1>
+        <p>The couple may still be preparing it, or the link may have changed. Please check the link they sent you.</p>
+        <p>
+          <a href="/" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+            Wedding Bonanza
+          </a>
+        </p>
       </div>
     )
   }
 
-  const showHero = phase !== 'CALL_INCOMING'
+  const shared = { invitation, slug, tokens, sections }
 
-  return (
-    <div className="guest-experience guest-experience--royal">
-      <AmbientAudio />
-
-      {phase === 'CALL_INCOMING' && <IncomingCall />}
-
-      {showHero && (
-        <>
-          <FallingPetals />
-          <FloatingFanush />
-          <PalaceHero />
-          {showScroll && <ScrollSections slug={slug} />}
-        </>
-      )}
-    </div>
-  )
+  if (themeDef.slug === 'garden') return <GardenExperience {...shared} />
+  if (themeDef.slug === 'minimal') return <MinimalExperience {...shared} />
+  if (themeDef.slug === 'night') return <RoyalExperience {...shared} variant="night" />
+  return <RoyalExperience {...shared} />
 }

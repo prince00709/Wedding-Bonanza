@@ -1,0 +1,558 @@
+/* Physical invitation opening: envelope, wax seal, gatefold card.
+   Geometry (--env-w/--env-h/--card-w/--card-h) is set in px from the stage size. */
+
+.iox {
+  --env-w: 320px;
+  --env-h: 211px;
+  --card-w: 180px;
+  --card-h: 252px;
+  --lx: 0.32;
+  --ly: 0.22;
+  --env: color-mix(in srgb, var(--card-paper) 76%, var(--card-ink));
+  --env-light: color-mix(in srgb, var(--card-paper) 88%, var(--card-ink));
+  --env-deep: color-mix(in srgb, var(--card-paper) 56%, var(--card-ink));
+  --seal: calc(var(--env-w) * 0.15);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.iox.is-closed {
+  cursor: pointer;
+}
+
+.iox__scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* Key light pooling on the surface, follows the pointer */
+.iox::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    38% 34% at calc(var(--lx) * 100%) calc(var(--ly) * 100% + 10%),
+    color-mix(in srgb, var(--card-accent) 22%, transparent),
+    transparent 70%
+  );
+  pointer-events: none;
+  transition: background-position 600ms var(--ease-out);
+}
+
+.iox__part {
+  position: absolute;
+  left: calc(50% - var(--env-w) / 2);
+  top: calc(50% - var(--env-h) / 2);
+  width: var(--env-w);
+  height: var(--env-h);
+}
+
+/* Envelope */
+.iox__back {
+  z-index: 1;
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--env-deep) 80%, black), var(--env) 70%);
+  box-shadow:
+    0 2px 3px rgba(20, 10, 8, 0.25),
+    0 34px 60px -26px rgba(0, 0, 0, 0.75);
+}
+
+.iox__pocket {
+  z-index: 3;
+  border-radius: 0 0 3px 3px;
+  clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(to top right, rgba(0, 0, 0, 0.1), transparent 48%) left / 50% 100% no-repeat,
+    linear-gradient(to top left, rgba(0, 0, 0, 0.1), transparent 48%) right / 50% 100% no-repeat,
+    linear-gradient(175deg, var(--env-light), var(--env) 85%);
+}
+
+.iox__pocket::after,
+.iox__flap-face::after,
+.iox-cover::after,
+.iox-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain);
+  background-size: 160px;
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.iox__flap {
+  z-index: 4;
+  height: calc(var(--env-h) * 0.56);
+  transform-style: preserve-3d;
+}
+
+.iox__flap-face,
+.iox__flap-liner {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.iox__flap-face {
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background:
+    radial-gradient(60% 90% at calc(var(--lx) * 100%) 0%, rgba(255, 255, 255, 0.18), transparent 70%),
+    linear-gradient(180deg, var(--env-light), color-mix(in srgb, var(--env) 88%, black));
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25));
+}
+
+.iox__flap-liner {
+  clip-path: polygon(0 100%, 100% 100%, 50% 0);
+  transform: rotateX(180deg);
+  background:
+    radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--card-accent) 45%, transparent) 0 18%, transparent 19%) 0 0 / 22px 22px,
+    repeating-linear-gradient(45deg, transparent 0 9px, color-mix(in srgb, var(--card-accent) 26%, transparent) 9px 10px),
+    repeating-linear-gradient(-45deg, transparent 0 9px, color-mix(in srgb, var(--card-accent) 26%, transparent) 9px 10px),
+    color-mix(in srgb, var(--card-ink) 74%, var(--card-accent));
+}
+
+/* Wax seal, cracks into two halves */
+.iox__seal {
+  position: absolute;
+  z-index: 5;
+  left: calc(50% - var(--seal) / 2);
+  top: calc(50% - var(--env-h) / 2 + var(--env-h) * 0.56 - var(--seal) * 0.55);
+  width: var(--seal);
+  height: var(--seal);
+  filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.35)) drop-shadow(0 7px 9px rgba(0, 0, 0, 0.3));
+}
+
+.iox__seal::after {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 70%, white);
+  opacity: 0;
+  animation: iox-breathe 2.6s var(--ease-out) infinite;
+}
+
+.iox:not(.is-closed) .iox__seal::after {
+  animation: none;
+}
+
+.iox__seal-half {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-family: 'Great Vibes', cursive;
+  font-size: calc(var(--seal) * 0.42);
+  line-height: 1;
+  color: color-mix(in srgb, var(--card-accent) 35%, black);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--card-accent) 60%, white);
+  background:
+    radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--card-accent) 55%, white) 0 12%, transparent 40%),
+    radial-gradient(circle at 50% 50%, transparent 52%, color-mix(in srgb, var(--card-accent) 55%, black) 53% 57%, transparent 58%),
+    radial-gradient(circle, color-mix(in srgb, var(--card-accent) 92%, #6b1a1a), color-mix(in srgb, var(--card-accent) 55%, #3a0c0c));
+}
+
+.iox__seal-half--l {
+  clip-path: polygon(0 0, 54% 0, 46% 32%, 57% 56%, 45% 100%, 0 100%);
+}
+
+.iox__seal-half--r {
+  clip-path: polygon(54% 0, 100% 0, 100% 100%, 45% 100%, 57% 56%, 46% 32%);
+}
+
+.iox.is-closed:hover .iox__seal-half {
+  filter: brightness(1.08);
+}
+
+@keyframes iox-breathe {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+/* Gatefold card */
+.iox-card {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - var(--card-w) / 2);
+  top: calc(50% - var(--card-h) / 2);
+  width: var(--card-w);
+  height: var(--card-h);
+}
+
+.iox-card__shadow {
+  position: absolute;
+  z-index: -1;
+  left: -50%;
+  width: 200%;
+  bottom: -8%;
+  height: 12%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+  filter: blur(8px);
+}
+
+.iox-card__inside {
+  position: absolute;
+  inset: 0;
+}
+
+.iox-card__inside .icard {
+  height: 100%;
+  box-shadow: 0 1px 2px rgba(20, 10, 8, 0.2);
+}
+
+.iox-card__inside::after,
+.iox-face--front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    55% 45% at calc(var(--lx) * 100%) calc(var(--ly) * 100%),
+    rgba(255, 255, 255, 0.22),
+    transparent 70%
+  );
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+.iox-door {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.iox-door--l {
+  left: 0;
+}
+
+.iox-door--r {
+  right: 0;
+}
+
+.iox-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  container-type: inline-size;
+}
+
+.iox-face--back {
+  transform: rotateY(180deg);
+}
+
+.iox-door--l .iox-face--front {
+  border-radius: 2px 0 0 2px;
+  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.12);
+}
+
+.iox-door--r .iox-face--front {
+  border-radius: 0 2px 2px 0;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Cover: one composition spanning both doors */
+.iox-cover {
+  position: absolute;
+  top: 0;
+  width: 200%;
+  height: 100%;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--card-ink);
+  background:
+    radial-gradient(120% 80% at 30% 10%, color-mix(in srgb, white 30%, transparent), transparent 60%),
+    var(--card-paper);
+}
+
+.iox-door--l .iox-cover {
+  left: 0;
+}
+
+.iox-door--r .iox-cover {
+  left: -100%;
+}
+
+.iox-cover__frame {
+  position: absolute;
+  inset: 4cqw;
+  border: 0.35cqw solid var(--card-accent);
+}
+
+.iox-cover__frame::after {
+  content: '';
+  position: absolute;
+  inset: 1.4cqw;
+  border: 0.18cqw solid color-mix(in srgb, var(--card-accent) 65%, transparent);
+}
+
+.iox-cover__over {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 2.5cqw;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.iox-cover__names {
+  margin: 4cqw 0 0;
+  display: grid;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 11cqw;
+  line-height: 0.95;
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--card-accent) 60%, black) 0%,
+    var(--card-accent) calc(var(--lx) * 100% - 18%),
+    color-mix(in srgb, var(--card-accent) 30%, white) calc(var(--lx) * 100%),
+    var(--card-accent) calc(var(--lx) * 100% + 18%),
+    color-mix(in srgb, var(--card-accent) 60%, black) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.iox-cover__names span {
+  font-size: 0.55em;
+  margin: 0.1em 0;
+}
+
+.iox-cover__band {
+  position: relative;
+  width: 100%;
+  height: 7cqw;
+  margin: 6cqw 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--card-ink) 88%, var(--card-accent));
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.15) inset,
+    0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.iox-cover__medallion {
+  width: 15cqw;
+  height: 15cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-family: 'Great Vibes', cursive;
+  font-size: 7cqw;
+  color: var(--card-ink);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--card-accent) 45%, white), var(--card-accent) 60%, color-mix(in srgb, var(--card-accent) 60%, black));
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.iox-cover__date {
+  margin: 0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
+  font-size: 4cqw;
+  letter-spacing: 0.28em;
+}
+
+/* Inner panels revealed on the backs of the doors.
+   Each door is only half the card wide, so these sizes are large in cqw to read at the card's scale. */
+.iox-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6cqw;
+  padding: 12cqw 9cqw;
+  color: var(--card-ink);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.05), transparent 30%),
+    color-mix(in srgb, var(--card-paper) 95%, var(--card-ink));
+}
+
+.iox-door--r .iox-panel {
+  background:
+    linear-gradient(270deg, rgba(0, 0, 0, 0.05), transparent 30%),
+    color-mix(in srgb, var(--card-paper) 95%, var(--card-ink));
+  align-items: center;
+  text-align: center;
+}
+
+.iox-panel::after {
+  opacity: 0.18;
+}
+
+.iox-panel p {
+  margin: 0;
+}
+
+.iox-panel__label {
+  font-family: 'Outfit', sans-serif;
+  font-size: 6.4cqw;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--card-accent) 70%, var(--card-ink));
+}
+
+.iox-panel__events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5cqw;
+}
+
+.iox-panel__events li {
+  display: grid;
+  gap: 1.5cqw;
+  padding-bottom: 4.5cqw;
+  border-bottom: 0.4cqw solid color-mix(in srgb, var(--card-accent) 55%, transparent);
+}
+
+.iox-panel__events span {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 13cqw;
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.iox-panel__events em {
+  font-family: 'Outfit', sans-serif;
+  font-style: normal;
+  font-size: 7cqw;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.iox-panel__place {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 13cqw;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.iox-panel__date {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 8.4cqw;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.iox-panel__rsvp {
+  margin-top: 2cqw;
+  padding: 3.6cqw 6cqw;
+  border-radius: 999px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 5.6cqw;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--card-paper);
+  background: var(--card-ink);
+}
+
+.iox-panel__note {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 8cqw;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* Prompt: a real control */
+.iox-prompt {
+  position: absolute;
+  z-index: 10;
+  left: 50%;
+  bottom: max(5%, 1rem);
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid rgba(244, 239, 230, 0.18);
+  border-radius: 999px;
+  background: rgba(20, 16, 15, 0.55);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  color: #f4efe6;
+  font: 500 0.72rem/1 'Outfit', sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    opacity 320ms var(--ease-ui),
+    transform 320ms var(--ease-out),
+    border-color 200ms var(--ease-ui);
+}
+
+.iox-prompt:hover {
+  border-color: var(--card-accent);
+}
+
+.iox-prompt:active {
+  transform: scale(0.97);
+}
+
+.iox-prompt__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--card-accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--card-accent) 60%, transparent);
+  animation: iox-dot 2s var(--ease-out) infinite;
+}
+
+.iox:not(.is-closed) .iox-prompt {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+@keyframes iox-dot {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--card-accent) 60%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .iox-prompt {
+    background: rgba(20, 16, 15, 0.88);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iox__seal::after,
+  .iox-prompt__dot {
+    animation: none;
+  }
+}

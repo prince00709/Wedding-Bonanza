@@ -53,9 +53,15 @@ npm run dev
 
 App: `http://localhost:5173`
 
-## Default credentials
+## Admin access
 
-- Admin: `admin@weddingbonanza.com` / `password`
+Super Admin credentials are set via `SUPER_ADMIN_*` in `backend/.env` (never commit real passwords). Seed with:
+
+```bash
+php artisan db:seed --class=SuperAdminSeeder
+```
+
+- Login UI: `/admin/login`
 - Demo invitation: `/invite/demo`
 
 ## Guest experience flow

@@ -66,7 +66,9 @@ export function InvitationsPage() {
               <h3>{item.title}</h3>
               <p>
                 /invite/{item.slug} · {item.status}
-                {item.wedding_date ? ` · ${item.wedding_date}` : ''}
+                {item.wedding_date
+                  ? ` · ${new Date(item.wedding_date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`
+                  : ''}
               </p>
             </div>
             <div className="row-actions">

@@ -10,6 +10,8 @@ interface SceneState {
   unlockInteraction: () => void
   resetScene: () => void
   markScrollReady: () => void
+  advanceToHero: () => void
+  revealScroll: () => void
 }
 
 export const useSceneStore = create<SceneState>((set) => ({
@@ -26,4 +28,6 @@ export const useSceneStore = create<SceneState>((set) => ({
       showScroll: false,
     }),
   markScrollReady: () => set({ showScroll: true, phase: 'INVITATION_COMPLETE', isAnimating: false }),
+  advanceToHero: () => set({ phase: 'INITIAL', isAnimating: false }),
+  revealScroll: () => set({ showScroll: true, phase: 'INVITATION_COMPLETE', isAnimating: false }),
 }))

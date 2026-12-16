@@ -6,7 +6,7 @@ interface InvitationState {
   invitation: Invitation | null
   loading: boolean
   error: string | null
-  load: (slug: string) => Promise<void>
+  load: (slug: string, opts?: { preview?: boolean; token?: string }) => Promise<void>
   clear: () => void
 }
 
@@ -14,10 +14,10 @@ export const useInvitationStore = create<InvitationState>((set) => ({
   invitation: null,
   loading: false,
   error: null,
-  load: async (slug) => {
+  load: async (slug, opts) => {
     set({ loading: true, error: null })
     try {
-      const invitation = await fetchInvitation(slug)
+      const invitation = await fetchInvitation(slug, opts)
       set({ invitation, loading: false })
     } catch {
       set({

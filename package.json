@@ -1,0 +1,9 @@
+{
+  "name": "wedding-bonanza",
+  "private": true,
+  "scripts": {
+    "skills:install": "node Skills/install.mjs",
+    "skills:dry-run": "node Skills/install.mjs --dry-run",
+    "skills:clean": "node Skills/install.mjs --clean"
+  }
+}

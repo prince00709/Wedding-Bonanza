@@ -1,0 +1,206 @@
+/* ——— Preloader ——— */
+html.is-preloading,
+html.is-preloading body {
+  overflow: hidden;
+}
+
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(60% 50% at 50% 55%, rgba(197, 160, 89, 0.12), transparent 70%),
+    #0c0809;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 1000ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.preloader.is-leaving {
+  clip-path: inset(0 0 100% 0);
+}
+
+.preloader__inner {
+  display: grid;
+  justify-items: center;
+  gap: 1.4rem;
+  transition:
+    transform 1000ms cubic-bezier(0.77, 0, 0.175, 1),
+    opacity 600ms var(--ease-ui);
+}
+
+.preloader.is-leaving .preloader__inner {
+  transform: translateY(-14vh);
+  opacity: 0;
+}
+
+.preloader__mark {
+  font-family: var(--font-fraktur);
+  font-size: clamp(2.4rem, 7vw, 4.6rem);
+  line-height: 1;
+  background: linear-gradient(115deg, #f7e7c2 0%, #dfc07a 30%, #fff6df 55%, #c5a059 82%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    preloader-rise 1100ms cubic-bezier(0.23, 1, 0.32, 1) both,
+    preloader-sheen 2.6s linear infinite;
+}
+
+.preloader__line {
+  position: relative;
+  width: min(14rem, 50vw);
+  height: 1px;
+  background: rgba(244, 239, 230, 0.12);
+  overflow: hidden;
+}
+
+.preloader__line > span {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #8f6a35, #dfc07a);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.preloader__count {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.3em;
+  color: rgba(244, 239, 230, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes preloader-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(8px);
+  }
+}
+
+@keyframes preloader-sheen {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+/* ——— Cursor ——— */
+.cursor-ring,
+.cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 190;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-ui);
+}
+
+.cursor-ring.is-visible,
+.cursor-dot.is-visible {
+  opacity: 1;
+}
+
+.cursor-ring {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -1.125rem 0 0 -1.125rem;
+  border-radius: 50%;
+  border: 1px solid rgba(223, 192, 122, 0.7);
+  display: grid;
+  place-items: center;
+  transition:
+    opacity 200ms var(--ease-ui),
+    scale 300ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 300ms var(--ease-ui),
+    border-color 300ms var(--ease-ui);
+}
+
+.cursor-ring.is-hover {
+  scale: 1.7;
+  background-color: rgba(223, 192, 122, 0.1);
+  border-color: rgba(223, 192, 122, 0.35);
+}
+
+.cursor-ring.has-label {
+  scale: 2.6;
+  background-color: rgba(12, 8, 9, 0.72);
+  border-color: transparent;
+  backdrop-filter: blur(6px);
+}
+
+.cursor-ring.has-label::after {
+  content: attr(data-label);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.26rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f4efe6;
+}
+
+.cursor-ring.is-down {
+  scale: 0.85;
+}
+
+.cursor-dot {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #dfc07a;
+}
+
+/* ——— Route transitions (View Transitions API) ——— */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-reduced)::view-transition-old(root) {
+    animation: vt-out 420ms cubic-bezier(0.77, 0, 0.175, 1) both;
+  }
+
+  html:not(.motion-reduced)::view-transition-new(root) {
+    animation: vt-in 720ms cubic-bezier(0.77, 0, 0.175, 1) both;
+  }
+}
+
+html.motion-full::view-transition-old(root) {
+  animation: vt-out 420ms cubic-bezier(0.77, 0, 0.175, 1) both;
+}
+
+html.motion-full::view-transition-new(root) {
+  animation: vt-in 720ms cubic-bezier(0.77, 0, 0.175, 1) both;
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0.4;
+    transform: translateY(-3vh) scale(0.985);
+  }
+}
+
+@keyframes vt-in {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preloader,
+  .preloader__inner {
+    transition-duration: 200ms;
+  }
+
+  .preloader.is-leaving {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+    transition-property: opacity;
+  }
+
+  .preloader__mark {
+    animation: none;
+  }
+}

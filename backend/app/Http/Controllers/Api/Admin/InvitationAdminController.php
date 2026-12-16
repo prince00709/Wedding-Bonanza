@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Invitation;
+use App\Models\Theme;
 use App\Models\ThemeSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ class InvitationAdminController extends Controller
     public function index(): JsonResponse
     {
         $items = Invitation::query()
-            ->with(['couple', 'theme'])
+            ->with(['couple', 'theme', 'catalogTheme'])
             ->latest()
             ->get();
 
@@ -40,16 +41,20 @@ class InvitationAdminController extends Controller
             'primary_color' => ['nullable', 'string', 'max:20'],
             'accent_color' => ['nullable', 'string', 'max:20'],
             'is_active' => ['nullable', 'boolean'],
+            'theme_id' => ['nullable', 'integer', 'exists:themes,id'],
         ]);
 
         $validated['slug'] = $validated['slug'] ?? Str::slug($validated['title']).'-'.Str::random(4);
         $validated['status'] = $validated['status'] ?? 'draft';
+        $validated['theme_id'] = $validated['theme_id']
+            ?? Theme::query()->where('slug', 'royal')->value('id');
 
         $invitation = Invitation::create($validated);
         ThemeSetting::create(['invitation_id' => $invitation->id]);
+        $invitation->ensureDefaultSections();
 
         return response()->json([
-            'data' => $invitation->load(['couple', 'theme']),
+            'data' => $invitation->load(['couple', 'theme', 'catalogTheme', 'sections', 'themeOverride']),
             'message' => 'Invitation created',
         ], 201);
     }
@@ -58,7 +63,10 @@ class InvitationAdminController extends Controller
     {
         $invitation = Invitation::with([
             'couple', 'family', 'events', 'venues', 'gallery', 'contacts', 'theme', 'rsvps',
+            'catalogTheme', 'sections', 'themeOverride',
         ])->findOrFail($id);
+        $invitation->ensureDefaultSections();
+        $invitation->load('sections');
 
         return response()->json([
             'data' => $invitation,
@@ -84,12 +92,20 @@ class InvitationAdminController extends Controller
             'primary_color' => ['nullable', 'string', 'max:20'],
             'accent_color' => ['nullable', 'string', 'max:20'],
             'is_active' => ['nullable', 'boolean'],
+            'theme_id' => ['nullable', 'integer', 'exists:themes,id'],
         ]);
+
+        if (array_key_exists('music_enabled', $validated)) {
+            $validated['music_enabled'] = filter_var($validated['music_enabled'], FILTER_VALIDATE_BOOLEAN);
+        }
+        if (array_key_exists('is_active', $validated)) {
+            $validated['is_active'] = filter_var($validated['is_active'], FILTER_VALIDATE_BOOLEAN);
+        }
 
         $invitation->update($validated);
 
         return response()->json([
-            'data' => $invitation->fresh(['couple', 'theme']),
+            'data' => $invitation->fresh(['couple', 'theme', 'catalogTheme', 'sections', 'themeOverride']),
             'message' => 'Invitation updated',
         ]);
     }

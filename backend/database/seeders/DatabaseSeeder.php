@@ -7,28 +7,26 @@ use App\Models\CoupleDetail;
 use App\Models\Event;
 use App\Models\FamilyDetail;
 use App\Models\Invitation;
+use App\Models\Theme;
 use App\Models\ThemeSetting;
-use App\Models\User;
 use App\Models\Venue;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        User::query()->updateOrCreate(
-            ['email' => 'admin@weddingbonanza.com'],
-            [
-                'name' => 'Wedding Admin',
-                'password' => Hash::make('password'),
-                'role' => 'admin',
-            ]
-        );
+        $this->call([
+            ThemeSeeder::class,
+            SuperAdminSeeder::class,
+        ]);
+
+        $royalId = Theme::query()->where('slug', 'royal')->value('id');
 
         $invitation = Invitation::query()->updateOrCreate(
             ['slug' => 'demo'],
             [
+                'theme_id' => $royalId,
                 'title' => 'Aria & Julian Wedding',
                 'status' => 'published',
                 'wedding_date' => now()->addMonths(3)->toDateString(),
@@ -41,6 +39,8 @@ class DatabaseSeeder extends Seeder
                 'is_active' => true,
             ]
         );
+
+        $invitation->ensureDefaultSections();
 
         CoupleDetail::query()->updateOrCreate(
             ['invitation_id' => $invitation->id],

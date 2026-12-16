@@ -1,12 +1,54 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { GuestExperience } from './pages/GuestExperience'
-import { AdminLogin } from './pages/admin/AdminLogin'
-import { AdminLayout } from './pages/admin/AdminLayout'
-import { DashboardPage } from './pages/admin/DashboardPage'
-import { InvitationsPage } from './pages/admin/InvitationsPage'
-import { InvitationEditorPage } from './pages/admin/InvitationEditorPage'
+import { MarketingHome } from './pages/MarketingHome'
 import { useAuthStore } from './store/authStore'
+
+function named<T extends Record<string, unknown>, K extends keyof T>(loader: () => Promise<T>, key: K) {
+  return lazy(() => loader().then((m) => ({ default: m[key] as ComponentType })))
+}
+
+const ThemesShowcase = named(() => import('./pages/ThemesShowcase'), 'ThemesShowcase')
+const SampleInvites = named(() => import('./pages/SampleInvites'), 'SampleInvites')
+const GuestExperience = named(() => import('./pages/GuestExperience'), 'GuestExperience')
+const AdminLogin = named(() => import('./pages/admin/AdminLogin'), 'AdminLogin')
+const AdminForgotPassword = named(() => import('./pages/admin/AdminForgotPassword'), 'AdminForgotPassword')
+const AdminResetPassword = named(() => import('./pages/admin/AdminResetPassword'), 'AdminResetPassword')
+const AdminLayout = named(() => import('./pages/admin/AdminLayout'), 'AdminLayout')
+const DashboardPage = named(() => import('./pages/admin/DashboardPage'), 'DashboardPage')
+const InvitationsPage = named(() => import('./pages/admin/InvitationsPage'), 'InvitationsPage')
+const InvitationEditorPage = named(() => import('./pages/admin/InvitationEditorPage'), 'InvitationEditorPage')
+const MediaLibraryPage = named(() => import('./pages/admin/MediaLibraryPage'), 'MediaLibraryPage')
+const ThemesPage = named(() => import('./pages/admin/ThemesPage'), 'ThemesPage')
+const MarketingCmsPage = named(() => import('./pages/admin/MarketingCmsPage'), 'MarketingCmsPage')
+const SettingsPage = named(() => import('./pages/admin/SettingsPage'), 'SettingsPage')
+const LoginAppearancePage = named(() => import('./pages/admin/LoginAppearancePage'), 'LoginAppearancePage')
+const OrdersAdminPage = named(() => import('./pages/admin/CommerceAdminPages'), 'OrdersAdminPage')
+const CustomersAdminPage = named(() => import('./pages/admin/CommerceAdminPages'), 'CustomersAdminPage')
+const CouponsAdminPage = named(() => import('./pages/admin/CommerceAdminPages'), 'CouponsAdminPage')
+const DesignsCommercePage = named(() => import('./pages/admin/CommerceAdminPages'), 'DesignsCommercePage')
+const SupportAdminPage = named(() => import('./pages/admin/CommerceAdminPages'), 'SupportAdminPage')
+const DesignDetail = named(() => import('./pages/DesignDetail'), 'DesignDetail')
+const Checkout = named(() => import('./pages/Checkout'), 'Checkout')
+const CheckoutResult = named(() => import('./pages/CheckoutResult'), 'CheckoutResult')
+const Pricing = named(() => import('./pages/InfoPages'), 'Pricing')
+const Contact = named(() => import('./pages/InfoPages'), 'Contact')
+const Terms = named(() => import('./pages/InfoPages'), 'Terms')
+const Privacy = named(() => import('./pages/InfoPages'), 'Privacy')
+const RefundPolicy = named(() => import('./pages/InfoPages'), 'RefundPolicy')
+const AccountLogin = named(() => import('./pages/account/AccountAuth'), 'AccountLogin')
+const AccountRegister = named(() => import('./pages/account/AccountAuth'), 'AccountRegister')
+const AccountForgot = named(() => import('./pages/account/AccountAuth'), 'AccountForgot')
+const AccountReset = named(() => import('./pages/account/AccountAuth'), 'AccountReset')
+const AccountLayout = named(() => import('./pages/account/AccountLayout'), 'AccountLayout')
+const AccountDashboard = named(() => import('./pages/account/AccountDashboard'), 'AccountDashboard')
+const AccountOrders = named(() => import('./pages/account/AccountOrders'), 'AccountOrders')
+const AccountProfile = named(() => import('./pages/account/AccountOrders'), 'AccountProfile')
+const InvitationHub = named(() => import('./pages/account/InvitationHub'), 'InvitationHub')
+const CustomerStudio = named(() => import('./pages/account/CustomerStudio'), 'CustomerStudio')
+
+function RouteFallback() {
+  return <div className="route-fallback" aria-busy="true" />
+}
 
 export default function App() {
   const hydrate = useAuthStore((s) => s.hydrate)
@@ -17,17 +59,53 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Navigate to="/invite/demo" replace />} />
-        <Route path="/invite/:slug" element={<GuestExperience />} />
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="invitations" element={<InvitationsPage />} />
-          <Route path="invitations/:id" element={<InvitationEditorPage />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/invite/demo" replace />} />
-      </Routes>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<MarketingHome />} />
+          <Route path="/themes" element={<ThemesShowcase />} />
+          <Route path="/themes/:slug" element={<DesignDetail />} />
+          <Route path="/samples" element={<SampleInvites />} />
+          <Route path="/pricing" element={<Pricing />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/refund-policy" element={<RefundPolicy />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/checkout/result" element={<CheckoutResult />} />
+          <Route path="/invite/:slug" element={<GuestExperience />} />
+          <Route path="/i/:slug" element={<GuestExperience />} />
+          <Route path="/account/login" element={<AccountLogin />} />
+          <Route path="/account/register" element={<AccountRegister />} />
+          <Route path="/account/forgot-password" element={<AccountForgot />} />
+          <Route path="/account/reset-password" element={<AccountReset />} />
+          <Route path="/account/invitations/:id/studio" element={<CustomerStudio />} />
+          <Route path="/account" element={<AccountLayout />}>
+            <Route index element={<AccountDashboard />} />
+            <Route path="orders" element={<AccountOrders />} />
+            <Route path="profile" element={<AccountProfile />} />
+            <Route path="invitations/:id" element={<InvitationHub />} />
+          </Route>
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/forgot-password" element={<AdminForgotPassword />} />
+          <Route path="/admin/reset-password" element={<AdminResetPassword />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="marketing" element={<MarketingCmsPage />} />
+            <Route path="themes" element={<ThemesPage />} />
+            <Route path="invitations" element={<InvitationsPage />} />
+            <Route path="invitations/:id" element={<InvitationEditorPage />} />
+            <Route path="media" element={<MediaLibraryPage />} />
+            <Route path="login-appearance" element={<LoginAppearancePage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="orders" element={<OrdersAdminPage />} />
+            <Route path="customers" element={<CustomersAdminPage />} />
+            <Route path="coupons" element={<CouponsAdminPage />} />
+            <Route path="designs" element={<DesignsCommercePage />} />
+            <Route path="support" element={<SupportAdminPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

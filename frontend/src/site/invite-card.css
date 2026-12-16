@@ -1,0 +1,167 @@
+/* Physical invitation card, 5:7, scales with its container via container units */
+.icard {
+  --card-paper: #f6e4dc;
+  --card-ink: #4a0e1f;
+  --card-accent: #c9a063;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  container-type: inline-size;
+  border-radius: 1.2%;
+  box-shadow:
+    0 30px 60px -20px rgba(0, 0, 0, 0.55),
+    0 12px 24px -12px rgba(0, 0, 0, 0.4);
+}
+
+.icard__sheet {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 7.5cqw 9cqw 6cqw;
+  background:
+    radial-gradient(120% 80% at 30% 10%, color-mix(in srgb, white 30%, transparent), transparent 60%),
+    var(--card-paper);
+  color: var(--card-ink);
+  border-radius: 1.2cqw;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset;
+  overflow: hidden;
+}
+
+.icard__frame {
+  position: absolute;
+  inset: 3cqw;
+  border: 0.3cqw solid var(--card-accent);
+  pointer-events: none;
+}
+
+.icard__frame::after {
+  content: '';
+  position: absolute;
+  inset: 1.2cqw;
+  border: 0.15cqw solid color-mix(in srgb, var(--card-accent) 70%, transparent);
+}
+
+.icard__arch {
+  position: relative;
+  width: 76%;
+  aspect-ratio: 0.78;
+  border-radius: 999px 999px 0 0;
+  overflow: hidden;
+  outline: 0.3cqw solid var(--card-accent);
+  outline-offset: 1.4cqw;
+  margin-top: 2cqw;
+  flex: 0 0 auto;
+}
+
+.icard__arch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.icard__kicker {
+  margin-top: 6cqw !important;
+  font-family: 'Outfit', sans-serif;
+  font-size: 2.7cqw;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+.icard__names {
+  margin-top: 2.5cqw !important;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 10.5cqw;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.icard__names span {
+  color: var(--card-accent);
+}
+
+.icard__rule {
+  display: block;
+  width: 12cqw;
+  height: 0.25cqw;
+  margin: 4cqw 0 3cqw;
+  background: var(--card-accent);
+}
+
+.icard__date {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
+  font-size: 4cqw;
+  letter-spacing: 0.25em;
+}
+
+.icard__place {
+  margin-top: 2cqw !important;
+  font-family: 'Outfit', sans-serif;
+  font-size: 2.6cqw;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.icard--back .icard__sheet {
+  justify-content: center;
+}
+
+.icard__monogram {
+  font-family: 'Great Vibes', cursive;
+  font-size: 20cqw;
+  line-height: 1;
+  color: var(--card-accent);
+  margin-bottom: 4cqw !important;
+}
+
+.icard--back .icard__kicker {
+  margin-top: 0 !important;
+}
+
+.icard__events {
+  list-style: none;
+  padding: 0;
+  margin: 5cqw 0 0;
+  width: 70%;
+  display: grid;
+  gap: 3.2cqw;
+}
+
+.icard__events li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2cqw;
+  padding-bottom: 2.4cqw;
+  border-bottom: 0.15cqw solid color-mix(in srgb, var(--card-accent) 55%, transparent);
+}
+
+.icard__events span {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 5cqw;
+}
+
+.icard__events em {
+  font-family: 'Outfit', sans-serif;
+  font-style: normal;
+  font-size: 2.8cqw;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.icard__rsvp {
+  margin-top: 4cqw !important;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 3.6cqw;
+  opacity: 0.8;
+}
