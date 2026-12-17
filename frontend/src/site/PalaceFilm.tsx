@@ -562,6 +562,23 @@ function Dust() {
   )
 }
 
+const FLOWER_H = 3.8
+
+/** A bouquet at a pillar base, swaying side to side from its stems. */
+function SwayingFlower({ map, x, flip = false, phase }: { map: THREE.Texture; x: number; flip?: boolean; phase: number }) {
+  const ref = useRef<THREE.Group>(null)
+  useFrame((state) => {
+    if (!ref.current) return
+    const t = state.clock.elapsedTime
+    ref.current.rotation.z = Math.sin(t * 0.9 + phase) * 0.06 + Math.sin(t * 2.1 + phase * 1.7) * 0.012
+  })
+  return (
+    <group ref={ref} position={[x, -5.75, -5]}>
+      <Cutout map={map} height={FLOWER_H} position={[0, FLOWER_H / 2, 0]} flip={flip} />
+    </group>
+  )
+}
+
 function Birds({ map }: { map: THREE.Texture }) {
   const ref = useRef<THREE.Group>(null)
   useFrame((state) => {
@@ -632,8 +649,8 @@ function World({ sample, progress, onReady }: { sample: SampleInvite; progress: 
         <spriteMaterial map={glow} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.6} />
       </sprite>
       <Cutout map={maps.floral} height={11} position={[0, -0.3, -6]} />
-      <Cutout map={maps.flower} height={3} position={[-4.4, -4.4, -5]} />
-      <Cutout map={maps.flower} height={3} position={[4.4, -4.4, -5]} flip />
+      <SwayingFlower map={maps.flower} x={-2.9} flip phase={0} />
+      <SwayingFlower map={maps.flower} x={2.9} phase={1.9} />
 
       <Lanterns fanush={maps.fanush} glow={glow} />
       <Petals petal={petal} film={film} />
