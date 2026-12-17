@@ -25,7 +25,8 @@ export function usePageMeta(title?: string, description = DEFAULT_DESCRIPTION, o
     setMeta('meta[property="og:description"]', 'property', 'og:description', description)
     setMeta('meta[property="og:type"]', 'property', 'og:type', 'website')
     setMeta('meta[property="og:url"]', 'property', 'og:url', window.location.origin + window.location.pathname)
-    setMeta('meta[property="og:image"]', 'property', 'og:image', window.location.origin + (image || '/invitation/royal/Dreamy-Pink-Palace-Lake-Terrace.webp'))
+    const img = image || '/invitation/royal/Dreamy-Pink-Palace-Lake-Terrace.webp'
+    setMeta('meta[property="og:image"]', 'property', 'og:image', /^https?:\/\//.test(img) ? img : window.location.origin + img)
     setMeta('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image')
     setMeta('meta[name="robots"]', 'name', 'robots', noindex ? 'noindex, nofollow' : 'index, follow')
 

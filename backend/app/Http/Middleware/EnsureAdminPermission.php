@@ -10,7 +10,7 @@ class EnsureAdminPermission
 {
     /** Role => permissions. super_admin implicitly has every permission. */
     public const ROLES = [
-        'admin' => ['sales', 'customers', 'catalog', 'content', 'invitations', 'support'],
+        'admin' => ['sales', 'customers', 'catalog', 'content', 'invitations', 'support', 'audit'],
         'sales' => ['sales', 'customers', 'support'],
         'editor' => ['catalog', 'content', 'invitations'],
         'support' => ['customers', 'support', 'invitations'],
@@ -24,18 +24,22 @@ class EnsureAdminPermission
     public static function permissionsFor(?string $role): array
     {
         if ($role === 'super_admin') {
-            return ['sales', 'customers', 'catalog', 'content', 'invitations', 'support', 'team'];
+            return ['sales', 'customers', 'catalog', 'content', 'invitations', 'support', 'audit', 'team'];
         }
 
         return self::ROLES[$role] ?? [];
     }
 
-    public function handle(Request $request, Closure $next, string $permission): Response
+    /** Passes when the role holds any of the listed permissions (perm:content,catalog). */
+    public function handle(Request $request, Closure $next, string ...$permissions): Response
     {
-        if (! self::can($request->user()?->role, $permission)) {
-            return response()->json(['message' => 'You do not have permission to do that.'], 403);
+        $role = $request->user()?->role;
+        foreach ($permissions as $permission) {
+            if (self::can($role, $permission)) {
+                return $next($request);
+            }
         }
 
-        return $next($request);
+        return response()->json(['message' => 'You do not have permission to do that.'], 403);
     }
 }

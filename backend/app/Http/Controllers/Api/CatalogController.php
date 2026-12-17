@@ -66,7 +66,12 @@ class CatalogController extends Controller
             'subject' => ['required', 'string', 'max:160'],
             'body' => ['required', 'string', 'max:4000'],
         ]);
-        SupportMessage::create($data);
+        SupportMessage::create([
+            ...$data,
+            'customer_id' => \App\Models\Customer::query()->where('email', $data['email'])->value('id'),
+            'status' => 'open',
+            'priority' => 'normal',
+        ]);
 
         return response()->json(['message' => 'Thank you. We reply within one working day.'], 201);
     }

@@ -11,6 +11,7 @@ class SiteSetting extends Model
         'active_theme_id',
         'feature_flags',
         'theme_overrides',
+        'meta',
         'status',
     ];
 
@@ -19,6 +20,7 @@ class SiteSetting extends Model
         return [
             'feature_flags' => 'array',
             'theme_overrides' => 'array',
+            'meta' => 'array',
         ];
     }
 

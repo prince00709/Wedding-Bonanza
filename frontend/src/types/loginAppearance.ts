@@ -103,8 +103,14 @@ export interface LoginAppearanceConfig {
       display_font: string
       body_font: string
     }
+    button: {
+      style: LoginButtonStyle
+      radius: number
+    }
   }
 }
+
+export type LoginButtonStyle = 'gold' | 'solid' | 'outline'
 
 export const DEFAULT_LOGIN_APPEARANCE: LoginAppearanceConfig = {
   brand: {
@@ -212,6 +218,10 @@ export const DEFAULT_LOGIN_APPEARANCE: LoginAppearanceConfig = {
       display_font: '',
       body_font: '',
     },
+    button: {
+      style: 'gold',
+      radius: 999,
+    },
   },
 }
 
@@ -284,6 +294,7 @@ export function loginAppearanceCssVars(config: LoginAppearanceConfig): Record<st
     '--sl-overlay-opacity': String(config.hero.overlay_opacity ?? 0.42),
     '--sl-overlay-color': config.hero.overlay_color || '#0b0708',
     '--sl-hero-gradient': config.hero.gradient || 'none',
+    '--sl-btn-radius': `${Math.max(0, Math.min(999, config.appearance.button?.radius ?? 999))}px`,
   }
   if (c.panel) vars['--sl-panel'] = c.panel
   if (c.accent) vars['--sl-accent'] = c.accent

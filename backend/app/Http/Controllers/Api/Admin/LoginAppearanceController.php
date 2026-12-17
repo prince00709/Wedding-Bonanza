@@ -10,6 +10,7 @@ use App\Models\MediaAsset;
 use App\Support\LoginAppearanceDefaults;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class LoginAppearanceController extends Controller
 {
@@ -26,11 +27,18 @@ class LoginAppearanceController extends Controller
                     'updated_at' => optional($row->updated_at)?->toIso8601String(),
                 ],
                 'snapshots' => ContentSnapshot::query()
+                    ->with('author:id,name')
                     ->where('surface', 'admin_login')
                     ->where('subject_id', $row->id)
-                    ->latest()
+                    ->latest('id')
                     ->limit(20)
-                    ->get(),
+                    ->get(['id', 'label', 'created_by', 'created_at'])
+                    ->map(fn (ContentSnapshot $s) => [
+                        'id' => $s->id,
+                        'label' => $s->label,
+                        'created_at' => $s->created_at?->toIso8601String(),
+                        'author' => $s->author?->name,
+                    ]),
                 'defaults' => LoginAppearanceDefaults::config(),
             ],
             'message' => 'Login appearance',
@@ -88,7 +96,7 @@ class LoginAppearanceController extends Controller
             'surface' => 'admin_login',
             'subject_id' => $row->id,
             'payload' => $payload,
-            'label' => $request->input('label', 'Login appearance '.now()->toDateTimeString()),
+            'label' => Str::limit(trim((string) $request->input('label')), 120, '') ?: 'Published '.now()->format('j M Y, H:i'),
             'created_by' => $request->user()?->id,
         ]);
 

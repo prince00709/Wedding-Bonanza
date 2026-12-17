@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Customer;
 use App\Models\Invitation;
 use App\Models\InvitationSection;
 use App\Models\InvitationThemeOverride;
@@ -101,13 +102,10 @@ class InvitationStudioController extends Controller
             'accent_color' => ['nullable', 'string', 'max:20'],
         ]);
 
+        $fields = $request->attributes->get('customer') instanceof Customer ? ['tokens', 'section_style'] : ['tokens', 'section_style', 'custom_css'];
         $override = InvitationThemeOverride::updateOrCreate(
             ['invitation_id' => $invitation->id],
-            [
-                'tokens' => $validated['tokens'] ?? null,
-                'section_style' => $validated['section_style'] ?? null,
-                'custom_css' => $validated['custom_css'] ?? null,
-            ]
+            collect($validated)->only($fields)->all()
         );
 
         $invitePatch = collect($validated)->only(['primary_color', 'accent_color'])->filter()->all();

@@ -3,54 +3,40 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\MediaAsset;
+use App\Models\Customer;
+use App\Models\User;
+use App\Services\Media\MediaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
+/**
+ * Legacy single-file upload used by the invitation studio (admin and customer).
+ * Goes through the same validation and media library as the Media Library.
+ */
 class UploadController extends Controller
 {
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, MediaService $media): JsonResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,gif,mp3,wav,ogg,mp4'],
+            'file' => ['required', 'file', 'max:'.max(config('media.max_kb'))],
             'alt' => ['nullable', 'string', 'max:190'],
-            'folder' => ['nullable', 'string', 'max:120'],
+            'folder' => ['nullable', 'string', 'max:40'],
         ]);
 
-        $file = $request->file('file');
-        $folder = $request->input('folder', 'uploads');
-        $path = $file->store($folder, 'public');
-        $url = url(Storage::disk('public')->url($path));
-
-        $width = null;
-        $height = null;
-        if (str_starts_with((string) $file->getMimeType(), 'image/')) {
-            $size = @getimagesize($file->getRealPath());
-            if ($size) {
-                [$width, $height] = $size;
-            }
-        }
-
-        $asset = MediaAsset::create([
-            'path' => $path,
-            'url' => $url,
-            'disk' => 'public',
-            'mime' => $file->getMimeType(),
-            'size' => $file->getSize(),
-            'width' => $width,
-            'height' => $height,
+        $user = $request->user();
+        ['asset' => $asset] = $media->store($request->file('file'), [
             'alt' => $request->input('alt'),
-            'folder' => $folder,
-            'uploaded_by' => $request->user()?->id,
+            'folder' => $user instanceof Customer ? 'invitations' : $request->input('folder'),
+            'uploaded_by' => $user instanceof User ? $user->id : null,
+            'customer_id' => $user instanceof Customer ? $user->id : null,
         ]);
 
         return response()->json([
             'data' => [
-                'path' => $path,
-                'url' => $url,
+                'path' => $asset->publicUrl(),
+                'url' => $asset->publicUrl(),
                 'id' => $asset->id,
-                'asset' => $asset,
+                'asset' => $asset->toAdminArray(),
             ],
             'message' => 'File uploaded',
         ], 201);

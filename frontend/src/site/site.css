@@ -611,7 +611,8 @@ a:hover > .photo-frame img,
 
 .site-footer__cols {
   display: flex;
-  gap: clamp(3rem, 8vw, 7rem);
+  flex-wrap: wrap;
+  gap: 2.5rem clamp(3rem, 8vw, 7rem);
   padding-top: 2.5rem;
   border-top: 1px solid var(--line);
 }

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchSite } from '../lib/api'
+import { fetchSite, fetchSitePreview } from '../lib/api'
 import { listThemes } from '../themes/registry'
 import { SiteShell } from '../site/SiteShell'
 import { RichHeadline } from '../site/RichHeadline'
@@ -678,16 +678,25 @@ function Finale({ content }: { content: Record<string, any> }) {
   )
 }
 
+type SiteMeta = {
+  seo?: { title?: string; description?: string; image?: string }
+  social?: Record<string, string>
+}
+
 export function MarketingHome() {
-  usePageMeta(undefined)
+  const [preview] = useState(() => new URLSearchParams(window.location.search).has('preview') && !!localStorage.getItem('wb_admin_token'))
   const [sections, setSections] = useState<SiteSection[] | null>(null)
+  const [meta, setMeta] = useState<SiteMeta>({})
+  usePageMeta(meta.seo?.title || undefined, meta.seo?.description || undefined, { image: meta.seo?.image || undefined, noindex: preview })
   useSectionPager(!!sections)
 
   useEffect(() => {
     let alive = true
-    void fetchSite()
+    void (preview ? fetchSitePreview() : fetchSite())
       .then((site) => {
-        if (alive) setSections((site.sections || []).filter((s: SiteSection) => s.enabled))
+        if (!alive) return
+        setSections((site.sections || []).filter((s: SiteSection) => s.enabled))
+        setMeta(site.settings?.meta || {})
       })
       .catch(() => {
         if (alive) setSections([])
@@ -695,7 +704,26 @@ export function MarketingHome() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [preview])
+
+  useEffect(() => {
+    if (!preview) return
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return
+      if (e.data?.type === 'wb-site-draft') {
+        setSections((e.data.sections || []).filter((s: SiteSection) => s.enabled))
+        setMeta(e.data.meta || {})
+      } else if (e.data?.type === 'wb-site-focus') {
+        const target = String(e.data.target || '')
+        if (target === 'top') return scrollToY(0, 0.8)
+        const el = target === 'footer' ? document.querySelector('.site-footer') : document.getElementById(target)?.closest('section')
+        if (el) scrollToY(el.getBoundingClientRect().top + window.scrollY, 0.8)
+      }
+    }
+    window.addEventListener('message', onMessage)
+    window.parent?.postMessage({ type: 'wb-site-preview-ready' }, window.location.origin)
+    return () => window.removeEventListener('message', onMessage)
+  }, [preview])
 
   // Pinned sections measure themselves; re-measure once fonts and images have settled.
   useEffect(() => {
@@ -726,7 +754,7 @@ export function MarketingHome() {
   }
 
   return (
-    <SiteShell footerNote={content('footer').text}>
+    <SiteShell footerNote={content('footer').text} social={meta.social}>
       {enabled('hero') && <FilmHero content={content('hero')} />}
       <Journey />
       {enabled('value_props') && <Values content={content('value_props')} />}

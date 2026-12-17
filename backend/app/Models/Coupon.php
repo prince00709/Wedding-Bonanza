@@ -8,8 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Coupon extends Model
 {
     protected $fillable = [
-        'code', 'type', 'value', 'min_subtotal', 'max_discount', 'starts_at', 'ends_at',
-        'usage_limit', 'per_customer_limit', 'is_active',
+        'code', 'description', 'type', 'value', 'min_subtotal', 'max_discount', 'starts_at', 'ends_at',
+        'usage_limit', 'per_customer_limit', 'theme_ids', 'is_active',
     ];
 
     protected function casts(): array
@@ -24,7 +24,34 @@ class Coupon extends Model
             'is_active' => 'boolean',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'theme_ids' => 'array',
         ];
+    }
+
+    /** active | scheduled | expired | exhausted | inactive */
+    public function state(): string
+    {
+        if (! $this->is_active) {
+            return 'inactive';
+        }
+        if ($this->ends_at && $this->ends_at->isPast()) {
+            return 'expired';
+        }
+        if ($this->starts_at && $this->starts_at->isFuture()) {
+            return 'scheduled';
+        }
+        if ($this->usage_limit !== null && $this->used_count >= $this->usage_limit) {
+            return 'exhausted';
+        }
+
+        return 'active';
+    }
+
+    public function appliesToDesign(?int $themeId): bool
+    {
+        $ids = array_map('intval', $this->theme_ids ?? []);
+
+        return $ids === [] || ($themeId !== null && in_array($themeId, $ids, true));
     }
 
     public function redemptions(): HasMany
@@ -33,8 +60,11 @@ class Coupon extends Model
     }
 
     /** Returns null when usable, otherwise the reason it cannot be used. */
-    public function unusableReason(int $subtotal, ?Customer $customer): ?string
+    public function unusableReason(int $subtotal, ?Customer $customer, ?int $themeId = null): ?string
     {
+        if (! $this->appliesToDesign($themeId)) {
+            return 'This code does not apply to this design.';
+        }
         if (! $this->is_active) {
             return 'This code is no longer active.';
         }

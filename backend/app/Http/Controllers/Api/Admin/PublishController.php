@@ -5,18 +5,20 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\ContentSnapshot;
+use App\Models\Customer;
 use App\Models\Invitation;
 use App\Models\InvitationSection;
 use App\Models\InvitationThemeOverride;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class PublishController extends Controller
 {
     public function previewToken(Request $request, int $id): JsonResponse
     {
         $invitation = Invitation::findOrFail($id);
-        $token = $invitation->issuePreviewToken((int) $request->input('minutes', 60));
+        $token = $invitation->issuePreviewToken(max(5, min(1440, (int) $request->input('minutes', 60))));
 
         return response()->json([
             'data' => [
@@ -38,7 +40,7 @@ class PublishController extends Controller
             'surface' => 'invitation',
             'subject_id' => $invitation->id,
             'payload' => $payload,
-            'label' => $request->input('label', 'Publish '.now()->toDateTimeString()),
+            'label' => Str::limit(trim((string) $request->input('label')), 120, '') ?: 'Published '.now()->format('j M Y, H:i'),
             'created_by' => $request->user()?->id,
         ]);
 
@@ -61,9 +63,16 @@ class PublishController extends Controller
         $items = ContentSnapshot::query()
             ->where('surface', 'invitation')
             ->where('subject_id', $id)
-            ->latest()
+            ->with('author:id,name')
+            ->latest('id')
             ->limit(30)
-            ->get();
+            ->get(['id', 'label', 'created_at', 'created_by'])
+            ->map(fn (ContentSnapshot $s) => [
+                'id' => $s->id,
+                'label' => $s->label,
+                'created_at' => $s->created_at?->toIso8601String(),
+                'author' => $s->author?->name,
+            ]);
 
         return response()->json([
             'data' => $items,
@@ -86,12 +95,16 @@ class PublishController extends Controller
 
         $payload = $snapshot->payload;
         $inviteData = $payload['invitation'] ?? [];
+        $customer = $request->attributes->get('customer');
+        $byCustomer = $customer instanceof Customer;
 
-        $invitation->update(collect($inviteData)->only([
-            'title', 'slug', 'wedding_date', 'wedding_time', 'invitation_message',
+        $restorable = ['title', 'wedding_date', 'wedding_time', 'invitation_message',
             'closing_message', 'cover_image', 'music_url', 'music_enabled',
-            'primary_color', 'accent_color', 'theme_id', 'theme_overrides', 'meta',
-        ])->all());
+            'primary_color', 'accent_color', 'theme_overrides', 'meta'];
+        if (! $byCustomer) {
+            array_push($restorable, 'slug', 'theme_id');
+        }
+        $invitation->update(collect($inviteData)->only($restorable)->all());
 
         if (! empty($payload['theme_overrides'])) {
             InvitationThemeOverride::updateOrCreate(
@@ -119,14 +132,18 @@ class PublishController extends Controller
             ]);
         }
 
-        if ($request->boolean('republish')) {
-            $invitation->update(['status' => 'published', 'is_active' => true]);
-        } else {
-            $invitation->update(['status' => 'draft']);
+        // Customers go live through the account publish endpoint, which checks verification and lifecycle.
+        if (! $byCustomer) {
+            if ($request->boolean('republish')) {
+                $invitation->update(['status' => 'published', 'is_active' => true]);
+            } else {
+                $invitation->update(['status' => 'draft']);
+            }
         }
 
         AuditLog::record($request->user()?->id, 'invitation.rollback', Invitation::class, $invitation->id, [
             'snapshot_id' => $snapshot->id,
+            ...($byCustomer ? ['customer_id' => $customer->id] : []),
         ], $request->ip());
 
         return response()->json([

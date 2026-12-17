@@ -9,6 +9,8 @@ use App\Models\SiteSection;
 use App\Models\SiteSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class SiteController extends Controller
 {
@@ -16,20 +18,53 @@ class SiteController extends Controller
     {
         $settings = SiteSetting::current()->load('activeTheme');
         $sections = SiteSection::query()->orderBy('sort_order')->get();
+        $snapshots = ContentSnapshot::query()
+            ->with('author:id,name')
+            ->where('surface', 'marketing')
+            ->where('subject_id', $settings->id)
+            ->latest('id')
+            ->limit(20)
+            ->get(['id', 'label', 'created_by', 'created_at', 'payload']);
+        $live = $snapshots->first();
 
         return response()->json([
             'data' => [
                 'settings' => $settings,
                 'sections' => $sections,
-                'snapshots' => ContentSnapshot::query()
-                    ->where('surface', 'marketing')
-                    ->where('subject_id', $settings->id)
-                    ->latest()
-                    ->limit(20)
-                    ->get(),
+                'live_snapshot_id' => $live?->id,
+                'has_unpublished_changes' => $live === null || $this->fingerprint($settings->meta, $sections->map->toPublicArray()->all())
+                    !== $this->fingerprint($live->payload['settings']['meta'] ?? null, $live->payload['sections'] ?? []),
+                'snapshots' => $snapshots->map(fn (ContentSnapshot $s) => [
+                    'id' => $s->id,
+                    'label' => $s->label,
+                    'created_at' => $s->created_at?->toIso8601String(),
+                    'author' => $s->author?->name,
+                    'sections' => count($s->payload['sections'] ?? []),
+                ])->values(),
             ],
             'message' => 'Marketing CMS',
         ]);
+    }
+
+    /** Comparable digest of what visitors see: SEO/social meta plus each section's type, visibility and copy. */
+    private function fingerprint(mixed $meta, array $sections): string
+    {
+        $norm = function ($v) use (&$norm) {
+            if (! is_array($v)) {
+                return $v;
+            }
+            $v = array_map($norm, $v);
+            if (! array_is_list($v)) {
+                ksort($v);
+            }
+
+            return $v;
+        };
+
+        return md5(json_encode([
+            $norm($meta ?: []),
+            array_map(fn ($s) => [$s['theme_section_type'] ?? null, (bool) ($s['enabled'] ?? true), $norm($s['content'] ?? [])], $sections),
+        ]));
     }
 
     public function updateSettings(Request $request): JsonResponse
@@ -40,7 +75,25 @@ class SiteController extends Controller
             'feature_flags' => ['nullable', 'array'],
             'theme_overrides' => ['nullable', 'array'],
             'status' => ['sometimes', 'in:draft,published'],
+            'meta' => ['sometimes', 'nullable', 'array'],
+            'meta.seo' => ['nullable', 'array'],
+            'meta.seo.title' => ['nullable', 'string', 'max:70'],
+            'meta.seo.description' => ['nullable', 'string', 'max:170'],
+            'meta.seo.image' => ['nullable', 'string', 'max:500'],
+            'meta.social' => ['nullable', 'array'],
+            'meta.social.*' => ['nullable', 'string', 'max:300', 'regex:/^(https:\/\/|mailto:|tel:)/i'],
+            'meta.hero' => ['nullable', 'array'],
+            'meta.hero.image' => ['nullable', 'string', 'max:500'],
+        ], [
+            'meta.social.*.regex' => 'Social links must start with https://, mailto: or tel:.',
         ]);
+        if (array_key_exists('meta', $validated)) {
+            $validated['meta'] = [
+                'seo' => array_intersect_key($validated['meta']['seo'] ?? [], array_flip(['title', 'description', 'image'])),
+                'social' => array_filter(array_intersect_key($validated['meta']['social'] ?? [], array_flip(['instagram', 'facebook', 'youtube', 'tiktok', 'whatsapp', 'email'])), fn ($v) => (string) $v !== ''),
+                'hero' => array_intersect_key($validated['meta']['hero'] ?? [], array_flip(['image'])),
+            ];
+        }
         $settings->update($validated);
         AuditLog::record($request->user()?->id, 'site.settings.update', SiteSetting::class, $settings->id, null, $request->ip());
 
@@ -65,23 +118,45 @@ class SiteController extends Controller
             'sections.*.media_refs' => ['nullable', 'array'],
         ]);
 
-        $kept = [];
-        foreach ($validated['sections'] as $row) {
-            if (! empty($row['id'])) {
-                $section = SiteSection::findOrFail($row['id']);
-                $section->update($row);
-            } else {
-                $section = SiteSection::create($row);
+        DB::transaction(function () use ($validated) {
+            $kept = [];
+            foreach ($validated['sections'] as $row) {
+                if (! empty($row['id'])) {
+                    $section = SiteSection::findOrFail($row['id']);
+                    $section->update($row);
+                } else {
+                    $section = SiteSection::create($row);
+                }
+                $kept[] = $section->id;
             }
-            $kept[] = $section->id;
-        }
 
-        SiteSection::query()->whereNotIn('id', $kept)->delete();
+            SiteSection::query()->whereNotIn('id', $kept)->delete();
+        });
+        AuditLog::record($request->user()?->id, 'site.sections.update', SiteSetting::class, SiteSetting::current()->id, [
+            'sections' => count($validated['sections']),
+        ], $request->ip());
 
         return response()->json([
             'data' => SiteSection::query()->orderBy('sort_order')->get(),
             'message' => 'Site sections saved',
         ]);
+    }
+
+    /** The unpublished draft in the same shape as the public /site payload, for the CMS preview frame. */
+    public function preview(): JsonResponse
+    {
+        $settings = SiteSetting::current()->load('activeTheme');
+
+        return response()->json(['data' => [
+            'settings' => [
+                'status' => 'draft',
+                'active_theme' => $settings->activeTheme?->toCatalogArray(),
+                'theme_overrides' => $settings->theme_overrides,
+                'feature_flags' => $settings->feature_flags,
+                'meta' => $settings->meta,
+            ],
+            'sections' => SiteSection::query()->where('enabled', true)->orderBy('sort_order')->get()->map->toPublicArray()->values()->all(),
+        ]]);
     }
 
     public function publish(Request $request): JsonResponse
@@ -98,7 +173,7 @@ class SiteController extends Controller
             'surface' => 'marketing',
             'subject_id' => $settings->id,
             'payload' => $payload,
-            'label' => $request->input('label', 'Publish '.now()->toDateTimeString()),
+            'label' => Str::limit(trim((string) $request->input('label')), 120, '') ?: 'Published '.now()->format('j M Y, H:i'),
             'created_by' => $request->user()?->id,
         ]);
 
@@ -126,23 +201,25 @@ class SiteController extends Controller
         $settings = SiteSetting::current();
         if (! empty($payload['settings'])) {
             $settings->update(collect($payload['settings'])->only([
-                'active_theme_id', 'feature_flags', 'theme_overrides', 'status',
+                'active_theme_id', 'feature_flags', 'theme_overrides', 'meta',
             ])->all());
         }
 
-        SiteSection::query()->delete();
-        foreach ($payload['sections'] ?? [] as $index => $row) {
-            SiteSection::create([
-                'theme_section_type' => $row['theme_section_type'],
-                'enabled' => $row['enabled'] ?? true,
-                'sort_order' => $row['sort_order'] ?? $index,
-                'layout_variant' => $row['layout_variant'] ?? null,
-                'content' => $row['content'] ?? [],
-                'style' => $row['style'] ?? [],
-                'visibility' => $row['visibility'] ?? [],
-                'media_refs' => $row['media_refs'] ?? [],
-            ]);
-        }
+        DB::transaction(function () use ($payload) {
+            SiteSection::query()->delete();
+            foreach ($payload['sections'] ?? [] as $index => $row) {
+                SiteSection::create([
+                    'theme_section_type' => $row['theme_section_type'],
+                    'enabled' => $row['enabled'] ?? true,
+                    'sort_order' => $row['sort_order'] ?? $index,
+                    'layout_variant' => $row['layout_variant'] ?? null,
+                    'content' => $row['content'] ?? [],
+                    'style' => $row['style'] ?? [],
+                    'visibility' => $row['visibility'] ?? [],
+                    'media_refs' => $row['media_refs'] ?? [],
+                ]);
+            }
+        });
 
         AuditLog::record($request->user()?->id, 'site.rollback', SiteSetting::class, $settings->id, [
             'snapshot_id' => $snapshot->id,
@@ -153,7 +230,7 @@ class SiteController extends Controller
                 'settings' => $settings->fresh('activeTheme'),
                 'sections' => SiteSection::query()->orderBy('sort_order')->get(),
             ],
-            'message' => 'Marketing site rolled back',
+            'message' => 'Version restored to the draft',
         ]);
     }
 }

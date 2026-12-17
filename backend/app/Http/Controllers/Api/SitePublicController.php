@@ -14,30 +14,30 @@ class SitePublicController extends Controller
     {
         $settings = SiteSetting::current()->load('activeTheme');
 
-        if ($settings->status === 'published') {
-            $snapshot = ContentSnapshot::query()
-                ->where('surface', 'marketing')
-                ->where('subject_id', $settings->id)
-                ->latest()
-                ->first();
+        // Visitors always get the last published version; drafts stay private once anything has been published.
+        $snapshot = ContentSnapshot::query()
+            ->where('surface', 'marketing')
+            ->where('subject_id', $settings->id)
+            ->latest('id')
+            ->first();
 
-            if ($snapshot) {
-                return response()->json([
-                    'data' => [
-                        'settings' => [
-                            'status' => 'published',
-                            'active_theme' => $settings->activeTheme?->toCatalogArray(),
-                            'theme_overrides' => $snapshot->payload['settings']['theme_overrides'] ?? $settings->theme_overrides,
-                            'feature_flags' => $snapshot->payload['settings']['feature_flags'] ?? $settings->feature_flags,
-                        ],
-                        'sections' => collect($snapshot->payload['sections'] ?? [])
-                            ->filter(fn ($s) => ($s['enabled'] ?? true))
-                            ->values()
-                            ->all(),
+        if ($snapshot) {
+            return response()->json([
+                'data' => [
+                    'settings' => [
+                        'status' => 'published',
+                        'active_theme' => $settings->activeTheme?->toCatalogArray(),
+                        'theme_overrides' => $snapshot->payload['settings']['theme_overrides'] ?? $settings->theme_overrides,
+                        'feature_flags' => $snapshot->payload['settings']['feature_flags'] ?? $settings->feature_flags,
+                        'meta' => $snapshot->payload['settings']['meta'] ?? $settings->meta,
                     ],
-                    'message' => 'Marketing homepage',
-                ]);
-            }
+                    'sections' => collect($snapshot->payload['sections'] ?? [])
+                        ->filter(fn ($s) => ($s['enabled'] ?? true))
+                        ->values()
+                        ->all(),
+                ],
+                'message' => 'Marketing homepage',
+            ]);
         }
 
         $sections = SiteSection::query()
@@ -55,6 +55,7 @@ class SitePublicController extends Controller
                     'active_theme' => $settings->activeTheme?->toCatalogArray(),
                     'theme_overrides' => $settings->theme_overrides,
                     'feature_flags' => $settings->feature_flags,
+                    'meta' => $settings->meta,
                 ],
                 'sections' => $sections,
             ],

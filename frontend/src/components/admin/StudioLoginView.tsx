@@ -133,6 +133,7 @@ export function StudioLoginView({
     preview ? 'is-preview' : '',
     config.appearance.layout.show_shadows ? '' : 'no-shadows',
     config.appearance.layout.show_decorative ? '' : 'no-decorative',
+    config.appearance.button?.style && config.appearance.button.style !== 'gold' ? `btn-${config.appearance.button.style}` : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -372,13 +373,7 @@ export function StudioLoginView({
         </p>
         <nav aria-label="Legal">
           {config.footer.links.map((link, i) =>
-            preview ? (
-              <span key={`f-${i}`}>{link.label}</span>
-            ) : (
-              <Link key={`f-${i}`} to={link.href || '/'}>
-                {link.label}
-              </Link>
-            ),
+            preview ? <span key={`f-${i}`}>{link.label}</span> : navLink(link.href || '/', link.label, `f-${i}`),
           )}
         </nav>
       </footer>

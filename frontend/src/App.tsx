@@ -14,19 +14,20 @@ const AdminLogin = named(() => import('./pages/admin/AdminLogin'), 'AdminLogin')
 const AdminForgotPassword = named(() => import('./pages/admin/AdminForgotPassword'), 'AdminForgotPassword')
 const AdminResetPassword = named(() => import('./pages/admin/AdminResetPassword'), 'AdminResetPassword')
 const AdminLayout = named(() => import('./pages/admin/AdminLayout'), 'AdminLayout')
-const DashboardPage = named(() => import('./pages/admin/DashboardPage'), 'DashboardPage')
-const InvitationsPage = named(() => import('./pages/admin/InvitationsPage'), 'InvitationsPage')
-const InvitationEditorPage = named(() => import('./pages/admin/InvitationEditorPage'), 'InvitationEditorPage')
-const MediaLibraryPage = named(() => import('./pages/admin/MediaLibraryPage'), 'MediaLibraryPage')
-const ThemesPage = named(() => import('./pages/admin/ThemesPage'), 'ThemesPage')
-const MarketingCmsPage = named(() => import('./pages/admin/MarketingCmsPage'), 'MarketingCmsPage')
-const SettingsPage = named(() => import('./pages/admin/SettingsPage'), 'SettingsPage')
-const LoginAppearancePage = named(() => import('./pages/admin/LoginAppearancePage'), 'LoginAppearancePage')
-const OrdersAdminPage = named(() => import('./pages/admin/CommerceAdminPages'), 'OrdersAdminPage')
-const CustomersAdminPage = named(() => import('./pages/admin/CommerceAdminPages'), 'CustomersAdminPage')
-const CouponsAdminPage = named(() => import('./pages/admin/CommerceAdminPages'), 'CouponsAdminPage')
-const DesignsCommercePage = named(() => import('./pages/admin/CommerceAdminPages'), 'DesignsCommercePage')
-const SupportAdminPage = named(() => import('./pages/admin/CommerceAdminPages'), 'SupportAdminPage')
+const DashboardPage = named(() => import('./admin/pages/OverviewPage'), 'OverviewPage')
+const InvitationsPage = named(() => import('./admin/pages/InvitationsPage'), 'InvitationsPage')
+const InvitationStudio = named(() => import('./admin/pages/InvitationStudio'), 'InvitationStudio')
+const MediaLibraryPage = named(() => import('./admin/pages/MediaLibraryPage'), 'MediaLibraryPage')
+const ThemesPage = named(() => import('./admin/pages/ThemesPage'), 'ThemesPage')
+const MarketingSitePage = named(() => import('./admin/pages/MarketingSitePage'), 'MarketingSitePage')
+const SettingsPage = named(() => import('./admin/pages/SettingsPage'), 'SettingsPage')
+const LoginPageEditor = named(() => import('./admin/pages/LoginPageEditor'), 'LoginPageEditor')
+const LoginPreviewFrame = named(() => import('./admin/pages/LoginPreviewFrame'), 'LoginPreviewFrame')
+const OrdersAdminPage = named(() => import('./admin/pages/OrdersPage'), 'OrdersPage')
+const CustomersAdminPage = named(() => import('./admin/pages/CustomersPage'), 'CustomersPage')
+const CouponsAdminPage = named(() => import('./admin/pages/CouponsPage'), 'CouponsPage')
+const DesignsCommercePage = named(() => import('./admin/pages/DesignsPage'), 'DesignsPage')
+const SupportAdminPage = named(() => import('./admin/pages/SupportPage'), 'SupportPage')
 const DesignDetail = named(() => import('./pages/DesignDetail'), 'DesignDetail')
 const Checkout = named(() => import('./pages/Checkout'), 'Checkout')
 const CheckoutResult = named(() => import('./pages/CheckoutResult'), 'CheckoutResult')
@@ -90,16 +91,17 @@ export default function App() {
             <Route path="invitations/:id" element={<InvitationHub />} />
           </Route>
           <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/login-preview" element={<LoginPreviewFrame />} />
           <Route path="/admin/forgot-password" element={<AdminForgotPassword />} />
           <Route path="/admin/reset-password" element={<AdminResetPassword />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<DashboardPage />} />
-            <Route path="marketing" element={<MarketingCmsPage />} />
+            <Route path="marketing" element={<MarketingSitePage />} />
             <Route path="themes" element={<ThemesPage />} />
             <Route path="invitations" element={<InvitationsPage />} />
-            <Route path="invitations/:id" element={<InvitationEditorPage />} />
+            <Route path="invitations/:id" element={<InvitationStudio />} />
             <Route path="media" element={<MediaLibraryPage />} />
-            <Route path="login-appearance" element={<LoginAppearancePage />} />
+            <Route path="login-appearance" element={<LoginPageEditor />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="orders" element={<OrdersAdminPage />} />
             <Route path="customers" element={<CustomersAdminPage />} />

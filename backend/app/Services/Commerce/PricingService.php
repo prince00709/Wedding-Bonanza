@@ -55,7 +55,7 @@ class PricingService
 
         if ($couponCode) {
             $coupon = Coupon::query()->whereRaw('UPPER(code) = ?', [strtoupper(trim($couponCode))])->first();
-            $couponError = $coupon ? $coupon->unusableReason($subtotal, $customer) : 'We could not find that code.';
+            $couponError = $coupon ? $coupon->unusableReason($subtotal, $customer, $design->id) : 'We could not find that code.';
             if ($couponError) {
                 $coupon = null;
             } else {

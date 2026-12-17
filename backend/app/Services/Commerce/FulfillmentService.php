@@ -64,7 +64,7 @@ class FulfillmentService
         });
     }
 
-    private function copyContent(Invitation $from, Invitation $to, bool $sameDesign): void
+    public function copyContent(Invitation $from, Invitation $to, bool $sameDesign): void
     {
         $from->loadMissing(['couple', 'theme', 'family', 'events', 'venues', 'gallery', 'contacts', 'sections', 'themeOverride']);
 

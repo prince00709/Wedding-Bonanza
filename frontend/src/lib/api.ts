@@ -19,9 +19,6 @@ let studioScope: 'admin' | 'account' = 'admin'
 export function setStudioScope(scope: 'admin' | 'account') {
   studioScope = scope
 }
-export function getStudioScope() {
-  return studioScope
-}
 
 const isCustomerUrl = (url: string) => url.startsWith('/account') || url.startsWith('/checkout')
 
@@ -82,171 +79,15 @@ export async function fetchSite() {
   return data.data
 }
 
-export async function fetchThemes() {
-  const { data } = await api.get('/admin/themes')
-  return data.data
-}
-
-export async function fetchTheme(id: number) {
-  const { data } = await api.get(`/admin/themes/${id}`)
-  return data.data
-}
-
-export async function createTheme(payload: Record<string, unknown>) {
-  const { data } = await api.post('/admin/themes', payload)
-  return data.data
-}
-
-export async function updateThemeCatalog(id: number, payload: Record<string, unknown>) {
-  const { data } = await api.put(`/admin/themes/${id}`, payload)
-  return data.data
-}
-
-export async function cloneTheme(id: number, payload: { name: string; slug?: string }) {
-  const { data } = await api.post(`/admin/themes/${id}/clone`, payload)
-  return data.data
-}
-
-export async function deleteTheme(id: number) {
-  await api.delete(`/admin/themes/${id}`)
-}
-
-export async function fetchMedia(params?: Record<string, string | number>) {
-  const { data } = await api.get('/admin/media', { params })
-  return data.data
-}
-
-export async function uploadMedia(file: File, extra?: Record<string, string>) {
-  const form = new FormData()
-  form.append('file', file)
-  Object.entries(extra || {}).forEach(([k, v]) => form.append(k, v))
-  const { data } = await api.post('/admin/media', form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  })
-  return data.data
-}
-
-export async function updateMedia(id: number, payload: Record<string, unknown>) {
-  const { data } = await api.put(`/admin/media/${id}`, payload)
-  return data.data
-}
-
-export async function replaceMedia(id: number, file: File) {
-  const form = new FormData()
-  form.append('file', file)
-  const { data } = await api.post(`/admin/media/${id}/replace`, form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  })
-  return data.data
-}
-
-export async function deleteMedia(id: number) {
-  await api.delete(`/admin/media/${id}`)
-}
-
-export async function fetchSiteAdmin() {
-  const { data } = await api.get('/admin/site')
-  return data.data
-}
-
-export async function updateSiteSettings(payload: Record<string, unknown>) {
-  const { data } = await api.put('/admin/site/settings', payload)
-  return data.data
-}
-
-export async function syncSiteSections(sections: unknown[]) {
-  const { data } = await api.put('/admin/site/sections', { sections })
-  return data.data
-}
-
-export async function publishSite(label?: string) {
-  const { data } = await api.post('/admin/site/publish', { label })
-  return data.data
-}
-
-export async function rollbackSite(snapshotId: number) {
-  const { data } = await api.post('/admin/site/rollback', { snapshot_id: snapshotId })
+/** The unpublished draft, for the admin preview frame. */
+export async function fetchSitePreview() {
+  const { data } = await api.get('/admin/site/preview')
   return data.data
 }
 
 export async function fetchLoginAppearancePublic() {
   const { data } = await api.get('/login-appearance')
   return data.data as { status: string; config: Record<string, unknown> }
-}
-
-export async function fetchLoginAppearanceAdmin() {
-  const { data } = await api.get('/admin/login-appearance')
-  return data.data as {
-    appearance: { id: number; status: string; config: Record<string, unknown>; updated_at?: string }
-    snapshots: Array<{ id: number; label: string; created_at: string }>
-    defaults: Record<string, unknown>
-  }
-}
-
-export async function updateLoginAppearance(payload: { config: Record<string, unknown>; status?: string }) {
-  const { data } = await api.put('/admin/login-appearance', payload)
-  return data.data
-}
-
-export async function publishLoginAppearance(label?: string) {
-  const { data } = await api.post('/admin/login-appearance/publish', { label })
-  return data.data
-}
-
-export async function rollbackLoginAppearance(snapshotId: number) {
-  const { data } = await api.post('/admin/login-appearance/rollback', { snapshot_id: snapshotId })
-  return data.data
-}
-
-export async function resetLoginAppearance() {
-  const { data } = await api.post('/admin/login-appearance/reset')
-  return data.data
-}
-
-export async function assignCatalogTheme(invitationId: number, themeId: number, resetSections = true) {
-  const { data } = await api.put(`/admin/invitations/${invitationId}/catalog-theme`, {
-    theme_id: themeId,
-    reset_sections: resetSections,
-  })
-  return data.data
-}
-
-export async function syncInvitationSections(invitationId: number, sections: unknown[]) {
-  const { data } = await api.put(`/admin/invitations/${invitationId}/sections`, { sections })
-  return data.data
-}
-
-export async function updateInvitationOverrides(invitationId: number, payload: Record<string, unknown>) {
-  const { data } = await api.put(`/admin/invitations/${invitationId}/overrides`, payload)
-  return data.data
-}
-
-export async function issuePreviewToken(invitationId: number) {
-  const { data } = await api.post(`/admin/invitations/${invitationId}/preview-token`)
-  return data.data as { token: string; url: string; expires_at: string }
-}
-
-export async function publishInvitation(invitationId: number, label?: string) {
-  const { data } = await api.post(`/admin/invitations/${invitationId}/publish`, { label })
-  return data.data
-}
-
-export async function fetchSnapshots(invitationId: number) {
-  const { data } = await api.get(`/admin/invitations/${invitationId}/snapshots`)
-  return data.data
-}
-
-export async function rollbackInvitation(invitationId: number, snapshotId: number, republish = false) {
-  const { data } = await api.post(`/admin/invitations/${invitationId}/rollback`, {
-    snapshot_id: snapshotId,
-    republish,
-  })
-  return data.data
-}
-
-export async function fetchAuditLogs(params?: Record<string, string>) {
-  const { data } = await api.get('/admin/audit-logs', { params })
-  return data.data
 }
 
 export async function submitRsvp(
@@ -296,82 +137,3 @@ export async function resetAdminPassword(payload: {
   return data
 }
 
-export async function fetchDashboard() {
-  const { data } = await api.get('/admin/dashboard')
-  return data.data
-}
-
-export async function fetchInvitations() {
-  const { data } = await api.get('/admin/invitations')
-  return data.data
-}
-
-export async function fetchInvitationAdmin(id: number) {
-  const { data } = await api.get(`/admin/invitations/${id}`)
-  return data.data
-}
-
-export async function createInvitation(payload: Record<string, unknown>) {
-  const { data } = await api.post('/admin/invitations', payload)
-  return data.data
-}
-
-export async function updateInvitation(id: number, payload: Record<string, unknown>) {
-  const { data } = await api.put(`/admin/invitations/${id}`, payload)
-  return data.data
-}
-
-export async function deleteInvitation(id: number) {
-  await api.delete(`/admin/invitations/${id}`)
-}
-
-export async function updateCouple(id: number, payload: Record<string, unknown>) {
-  const { data } = await api.put(`/admin/invitations/${id}/couple`, payload)
-  return data.data
-}
-
-export async function updateTheme(id: number, payload: Record<string, unknown>) {
-  const { data } = await api.put(`/admin/invitations/${id}/theme`, payload)
-  return data.data
-}
-
-export async function fetchRsvps(id: number) {
-  const { data } = await api.get(`/admin/invitations/${id}/rsvps`)
-  return data.data
-}
-
-export async function createNested(
-  invitationId: number,
-  resource: 'family' | 'events' | 'venues' | 'gallery' | 'contacts',
-  payload: Record<string, unknown>,
-) {
-  const { data } = await api.post(`/admin/invitations/${invitationId}/${resource}`, payload)
-  return data.data
-}
-
-export async function updateNested(
-  invitationId: number,
-  resource: 'family' | 'events' | 'venues' | 'gallery' | 'contacts',
-  itemId: number,
-  payload: Record<string, unknown>,
-) {
-  const { data } = await api.put(`/admin/invitations/${invitationId}/${resource}/${itemId}`, payload)
-  return data.data
-}
-
-export async function deleteNested(
-  invitationId: number,
-  resource: 'family' | 'events' | 'venues' | 'gallery' | 'contacts',
-  itemId: number,
-) {
-  await api.delete(`/admin/invitations/${invitationId}/${resource}/${itemId}`)
-}
-
-export async function uploadFile(file: File) {
-  const form = new FormData()
-  form.append('file', file)
-  const { data } = await api.post('/admin/upload', form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  })
-  return data.data as { path: string; url: string }
-}

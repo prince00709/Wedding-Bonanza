@@ -4,20 +4,62 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Order;
 use App\Models\Theme;
 use App\Models\ThemeVersion;
 use Illuminate\Http\JsonResponse;
+use App\Support\Admin\ListQuery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class ThemeController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $q = Theme::query()->withCount('invitations')
+            ->withCount(['orders as paid_orders_count' => fn ($o) => $o->whereIn('status', [Order::PAID, Order::FULFILLED])])
+            ->with('demoInvitation:id,slug');
+
+        if ($search = trim($request->string('q')->toString())) {
+            $like = ListQuery::like($search);
+            $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('slug', 'like', $like)->orWhere('tagline', 'like', $like));
+        }
+        if ($status = $request->string('status')->toString()) {
+            $q->where('status', $status);
+        }
+        if ($category = $request->string('category')->toString()) {
+            $q->where('category', $category);
+        }
+        if ($request->filled('featured')) {
+            $q->where('featured', $request->boolean('featured'));
+        }
+        ListQuery::sort($q, $request, [
+            'name' => 'name', 'sort_order' => 'sort_order', 'popularity' => 'invitations_count',
+            'price' => 'price', 'created_at' => 'created_at', 'sales' => 'paid_orders_count',
+        ], 'sort_order', 'asc');
+
         return response()->json([
-            'data' => Theme::query()->orderBy('name')->get()->map->toCatalogArray(),
+            'data' => $q->get()->map(fn (Theme $t) => $this->row($t))->values(),
+            'meta' => [
+                'categories' => Theme::query()->whereNotNull('category')->distinct()->orderBy('category')->pluck('category'),
+                'counts' => Theme::query()->selectRaw('status, COUNT(*) c')->groupBy('status')->pluck('c', 'status'),
+            ],
             'message' => 'Theme catalog',
         ]);
+    }
+
+    private function row(Theme $t): array
+    {
+        return [
+            ...$t->toCatalogArray(),
+            ...$t->toStoreArray(),
+            'status' => $t->status,
+            'is_system' => $t->is_system,
+            'sort_order' => $t->sort_order,
+            'invitations_count' => (int) ($t->invitations_count ?? 0),
+            'paid_orders_count' => (int) ($t->paid_orders_count ?? 0),
+            'updated_at' => $t->updated_at?->toIso8601String(),
+        ];
     }
 
     public function show(int $id): JsonResponse
@@ -72,13 +114,26 @@ class ThemeController extends Controller
         $theme = Theme::findOrFail($id);
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:120'],
-            'description' => ['nullable', 'string'],
-            'preview_image' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'tagline' => ['nullable', 'string', 'max:160'],
+            'category' => ['nullable', 'string', 'max:60'],
+            'featured' => ['sometimes', 'boolean'],
+            'preview_image' => ['nullable', 'string', 'max:500'],
+            'art' => ['nullable', 'array'],
+            'art.cover' => ['nullable', 'string', 'max:500'],
+            'art.scene' => ['nullable', 'string', 'max:500'],
+            'art.card' => ['nullable', 'string', 'max:500'],
             'status' => ['sometimes', 'in:draft,published'],
             'default_tokens' => ['nullable', 'array'],
             'section_registry' => ['nullable', 'array'],
             'capabilities' => ['nullable', 'array'],
         ]);
+        if (array_key_exists('art', $validated)) {
+            $validated['art'] = array_filter(
+                array_intersect_key($validated['art'] ?? [], array_flip(['cover', 'scene', 'card'])),
+                fn ($v) => $v !== null && $v !== '',
+            );
+        }
 
         $theme->update($validated);
 
@@ -96,7 +151,7 @@ class ThemeController extends Controller
         AuditLog::record($request->user()?->id, 'theme.update', Theme::class, $theme->id, null, $request->ip());
 
         return response()->json([
-            'data' => $theme->fresh()->toCatalogArray(),
+            'data' => $this->row($theme->fresh()),
             'message' => 'Theme updated',
         ]);
     }
@@ -121,6 +176,16 @@ class ThemeController extends Controller
             'section_registry' => $source->section_registry,
             'capabilities' => $source->capabilities,
             'is_system' => false,
+            'tagline' => $source->tagline,
+            'category' => $source->category,
+            'price' => $source->price,
+            'compare_at_price' => $source->compare_at_price,
+            'currency' => $source->currency,
+            'includes' => $source->includes,
+            'art' => $source->art,
+            'is_purchasable' => false,
+            'featured' => false,
+            'sort_order' => (int) Theme::max('sort_order') + 1,
         ]);
 
         ThemeVersion::create([
@@ -136,7 +201,7 @@ class ThemeController extends Controller
         ], $request->ip());
 
         return response()->json([
-            'data' => $clone->toCatalogArray(),
+            'data' => $this->row($clone->fresh()),
             'message' => 'Theme cloned',
         ], 201);
     }
@@ -146,6 +211,13 @@ class ThemeController extends Controller
         $theme = Theme::findOrFail($id);
         if ($theme->is_system) {
             return response()->json(['message' => 'System themes cannot be deleted'], 422);
+        }
+        $invitations = $theme->invitations()->count();
+        $orders = Order::query()->where('theme_id', $theme->id)->count();
+        if ($invitations || $orders) {
+            return response()->json([
+                'message' => "This theme is used by {$invitations} ".Str::plural('invitation', $invitations)." and {$orders} ".Str::plural('order', $orders).'. Unpublish it instead so existing customers keep their invitations.',
+            ], 422);
         }
         $theme->delete();
         AuditLog::record($request->user()?->id, 'theme.delete', Theme::class, $id, null, $request->ip());

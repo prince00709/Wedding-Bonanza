@@ -1143,6 +1143,27 @@
   }
 }
 
+/* Button style and corners from the Login page editor */
+.studio-login .studio-login__btn {
+  border-radius: var(--sl-btn-radius, 999px);
+}
+
+.studio-login.btn-solid .studio-login__btn--gold {
+  background: var(--sl-accent, var(--sl-champagne));
+}
+
+.studio-login.btn-outline .studio-login__btn--gold {
+  border: 1px solid var(--sl-accent, var(--sl-champagne));
+  background: transparent;
+  color: var(--sl-champagne-bright);
+  box-shadow: none;
+}
+
+.studio-login.btn-outline .studio-login__btn--gold:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sl-champagne) 14%, transparent);
+  filter: none;
+}
+
 @media (max-width: 560px) {
   .studio-login__auth-inner {
     padding: 1.4rem 1.15rem;

@@ -48,9 +48,20 @@ interface SiteShellProps {
   children: ReactNode
   tone?: 'night' | 'ivory'
   footerNote?: string
+  social?: Record<string, string>
 }
 
-export function SiteShell({ children, tone = 'night', footerNote }: SiteShellProps) {
+const SOCIAL_LABELS: Record<string, string> = {
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  youtube: 'YouTube',
+  tiktok: 'TikTok',
+  whatsapp: 'WhatsApp',
+  email: 'Email us',
+}
+
+export function SiteShell({ children, tone = 'night', footerNote, social }: SiteShellProps) {
+  const socialLinks = Object.entries(social || {}).filter(([key, href]) => SOCIAL_LABELS[key] && /^(https:\/\/|mailto:|tel:)/i.test(href))
   const location = useLocation()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -188,6 +199,16 @@ export function SiteShell({ children, tone = 'night', footerNote }: SiteShellPro
             </Link>
             <Link to="/admin/login">Team sign in</Link>
           </nav>
+          {socialLinks.length > 0 && (
+            <nav aria-label="Follow us">
+              <h3>Follow</h3>
+              {socialLinks.map(([key, href]) => (
+                <a key={key} href={href} target={href.startsWith('https:') ? '_blank' : undefined} rel="noopener noreferrer">
+                  {SOCIAL_LABELS[key]}
+                </a>
+              ))}
+            </nav>
+          )}
         </div>
         <div className="site-footer__base">
           <p className="site-footer__legal">© {new Date().getFullYear()} Wedding Bonanza. All rights reserved.</p>

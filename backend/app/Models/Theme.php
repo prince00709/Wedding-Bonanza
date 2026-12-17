@@ -57,6 +57,11 @@ class Theme extends Model
         return $this->hasMany(Invitation::class);
     }
 
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'theme_id');
+    }
+
     public function scopePublished($query)
     {
         return $query->where('status', 'published');

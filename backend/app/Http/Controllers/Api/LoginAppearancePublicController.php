@@ -14,22 +14,21 @@ class LoginAppearancePublicController extends Controller
     {
         $row = LoginAppearance::current();
 
-        if ($row->status === 'published') {
-            $snapshot = ContentSnapshot::query()
-                ->where('surface', 'admin_login')
-                ->where('subject_id', $row->id)
-                ->latest()
-                ->first();
+        // Visitors always get the last published version; drafts stay private once anything has been published.
+        $snapshot = ContentSnapshot::query()
+            ->where('surface', 'admin_login')
+            ->where('subject_id', $row->id)
+            ->latest('id')
+            ->first();
 
-            if ($snapshot) {
-                return response()->json([
-                    'data' => [
-                        'status' => 'published',
-                        'config' => LoginAppearanceDefaults::merge($snapshot->payload['config'] ?? []),
-                    ],
-                    'message' => 'Login appearance',
-                ]);
-            }
+        if ($snapshot) {
+            return response()->json([
+                'data' => [
+                    'status' => 'published',
+                    'config' => LoginAppearanceDefaults::merge($snapshot->payload['config'] ?? []),
+                ],
+                'message' => 'Login appearance',
+            ]);
         }
 
         return response()->json([

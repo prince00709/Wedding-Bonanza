@@ -1,9 +1,12 @@
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
-import { InvitationEditorPage } from '../admin/InvitationEditorPage'
+import { InvitationStudio } from '../../admin/pages/InvitationStudio'
+import { FeedbackHost } from '../../admin/ui/feedback'
 import { useCustomerStore } from '../../store/customerStore'
 import { usePageMeta } from '../../site/usePageMeta'
 import { useCustomerGuard } from './AccountLayout'
 import '../admin/studio.css'
+import '../../admin/admin.css'
+import '../../admin/admin-pages.css'
 
 /** The admin invitation studio, scoped to one invitation the signed-in customer owns. */
 export function CustomerStudio() {
@@ -36,8 +39,9 @@ export function CustomerStudio() {
             {customer && <span className="studio-top__who">{customer.name}</span>}
           </div>
         </header>
-        <main className="studio-canvas">{checked ? <InvitationEditorPage scope="account" /> : <div className="studio-loading" aria-busy="true" />}</main>
+        <main className="studio-canvas">{checked ? <InvitationStudio scope="account" /> : <div className="studio-loading" aria-busy="true" />}</main>
       </div>
+      <FeedbackHost />
     </div>
   )
 }
