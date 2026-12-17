@@ -1864,10 +1864,31 @@ blockquote {
 .royal-save {
   overflow: hidden;
   padding-top: 0.5rem !important;
+  isolation: isolate;
 }
 
 .royal-save .royal-floral-divider {
   margin: 0.35rem auto 1.1rem;
+}
+
+/* Keep the calendar, countdown and text above the floral corners on every screen size. */
+.royal-save > :not(.royal-floral-corner) {
+  position: relative;
+  z-index: 2;
+}
+
+.royal-save .royal-floral-corner {
+  z-index: 0;
+  width: min(180px, 34vw);
+  opacity: 0.92;
+}
+
+.royal-save .royal-calendar {
+  background: linear-gradient(180deg, rgba(255, 251, 249, 0.97), rgba(252, 240, 238, 0.95));
+}
+
+.royal-save__venue {
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.9);
 }
 
 .royal-contacts__grid {
@@ -2320,7 +2341,61 @@ blockquote {
 
 .scroll-sections--cinematic .royal-gallery-section.royal-step-stage {
   min-height: 0;
-  padding-bottom: 1.25rem;
+  height: 100vh;
+  height: 100dvh;
+  padding-top: clamp(0.5rem, 1.8vh, 1.25rem);
+  padding-bottom: clamp(0.6rem, 2vh, 1.4rem);
+}
+
+/* Fit the Photo Memories copy and reel to the screen so the title and arrows never clip. */
+.royal-step-stage .royal-floral-top {
+  width: min(340px, 68%);
+  margin-bottom: clamp(0.1rem, 0.9vh, 0.7rem);
+}
+
+.royal-step-stage > .eyebrow.royal-script {
+  margin-bottom: 0;
+  font-size: clamp(1rem, 3.4vh, 1.9rem);
+}
+
+.royal-step-stage > h2 {
+  margin-bottom: 0.2rem;
+  font-size: clamp(1.5rem, 5.4vh, 2.6rem);
+}
+
+.royal-step-stage > .lead {
+  margin-bottom: clamp(0.3rem, 1.3vh, 0.9rem);
+}
+
+.royal-step-stage .royal-photo-memories {
+  min-height: 0;
+}
+
+.royal-step-stage .royal-photo-reel__frame {
+  width: min(380px, 72vw, max(132px, calc((100vh - 22.5rem) * 0.75)));
+  width: min(380px, 72vw, max(132px, calc((100dvh - 22.5rem) * 0.75)));
+  margin-top: clamp(0.25rem, 1.2vh, 0.75rem);
+}
+
+.royal-step-stage .royal-photo-reel__bar {
+  margin-top: clamp(0.35rem, 1.3vh, 0.85rem);
+}
+
+@media (max-height: 640px) {
+  .royal-step-stage .royal-floral-top,
+  .royal-step-stage > .lead {
+    display: none;
+  }
+
+  .royal-step-stage > .eyebrow.royal-script {
+    font-size: 1.05rem;
+    margin-bottom: 0;
+  }
+
+  .royal-step-stage > h2 {
+    font-size: 1.45rem;
+    margin-bottom: 0.1rem;
+  }
 }
 
 .scroll-sections--cinematic .royal-arch-frame {

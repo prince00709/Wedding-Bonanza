@@ -210,10 +210,11 @@ export function ScrollSections({
           {
             opacity: 1,
             y: 0,
-            duration: 0.8,
+            duration: 0.7,
             ease: EASE.out,
-            stagger: 0.05,
-            scrollTrigger: { trigger: gallery, start: 'top 82%' },
+            stagger: 0.045,
+            // Start a little earlier so the copy is already in place when the section arrives.
+            scrollTrigger: { trigger: gallery, start: 'top 94%' },
           },
         )
       }

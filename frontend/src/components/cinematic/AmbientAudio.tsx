@@ -87,6 +87,24 @@ export function AmbientAudio() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url])
 
+  // Browsers only allow sound from a real tap, click or key press. A drag (the slide to answer)
+  // does not count, so resume the audio on the next real gesture anywhere on the page.
+  useEffect(() => {
+    if (!url || muted || phase === 'CALL_INCOMING') return
+    const nudge = () => {
+      const audio = audioRef.current
+      if (!audio) return
+      if (ctxRef.current?.state === 'suspended') void ctxRef.current.resume()
+      if (audio.paused) play()
+    }
+    const events: (keyof WindowEventMap)[] = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']
+    for (const ev of events) window.addEventListener(ev, nudge, true)
+    return () => {
+      for (const ev of events) window.removeEventListener(ev, nudge, true)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, muted, phase])
+
   useEffect(() => {
     if (phase === 'CALL_INCOMING' || muted) return
     play()
@@ -99,14 +117,33 @@ export function AmbientAudio() {
     const tick = () => {
       const analyser = analyserRef.current
       const [a, b, c] = barsRef.current
-      if (analyser && a && b && c) {
-        analyser.getByteFrequencyData(data)
-        const band = (from: number, to: number) => {
-          let sum = 0
-          for (let i = from; i <= to; i++) sum += data[i] || 0
-          return sum / (to - from + 1) / 255
+      if (a && b && c) {
+        let scales: number[]
+        let energy = 0
+        if (analyser) {
+          analyser.getByteFrequencyData(data)
+          const band = (from: number, to: number) => {
+            let sum = 0
+            for (let i = from; i <= to; i++) sum += data[i] || 0
+            return sum / (to - from + 1) / 255
+          }
+          const low = band(1, 3)
+          const mid = band(4, 8)
+          const high = band(9, 14)
+          energy = low + mid + high
+          scales = [0.35 + low * 0.9, 0.4 + mid * 1.05, 0.35 + high * 0.95]
+        } else {
+          scales = [0.45, 0.5, 0.45]
         }
-        const scales = [0.35 + band(1, 3) * 0.9, 0.4 + band(4, 8) * 1.05, 0.35 + band(9, 14) * 0.95]
+        // If the audio graph is not flowing yet, keep the bars gently moving so the icon still reads as playing.
+        if (energy < 0.02) {
+          const t = performance.now() / 1000
+          scales = [
+            0.45 + 0.22 * Math.abs(Math.sin(t * 5.4)),
+            0.55 + 0.32 * Math.abs(Math.sin(t * 4.2 + 1)),
+            0.45 + 0.24 * Math.abs(Math.sin(t * 6.0 + 2)),
+          ]
+        }
         ;[a, b, c].forEach((el, i) => {
           el.style.transform = `scaleY(${scales[i].toFixed(3)})`
         })
@@ -125,6 +162,7 @@ export function AmbientAudio() {
         audio.pause()
         setLive(false)
       } else if (sessionStorage.getItem(MUTE_KEY) !== '1' && phase !== 'CALL_INCOMING') {
+        void ctxRef.current?.resume()
         void audio.play().then(() => setLive(true)).catch(() => undefined)
       }
     }
@@ -135,7 +173,8 @@ export function AmbientAudio() {
   const toggle = () => {
     const audio = audioRef.current
     if (!audio) return
-    if (muted || audio.paused) {
+    const stalled = ctxRef.current?.state === 'suspended'
+    if (muted || audio.paused || stalled) {
       sessionStorage.removeItem(MUTE_KEY)
       setMuted(false)
       wire()
