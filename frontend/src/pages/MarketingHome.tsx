@@ -9,6 +9,7 @@ import { CallScene, RingScene, RsvpScene, TerraceScene } from '../site/JourneySc
 import { GUEST_JOURNEY, SAMPLE_INVITES, THEME_WORLDS, sampleForTheme, worldFor, worldVars, type SampleInvite } from '../site/siteData'
 import { InviteCardFront } from '../site/InviteCard'
 import { useSectionPager } from '../site/useSectionPager'
+import { useReveals } from '../site/useReveals'
 import { EASE, ensureGsap, getMotionPref, prefersReducedMotion, setMotionPref } from '../site/motion'
 import { usePageMeta } from '../site/usePageMeta'
 import { loadDesignsOnce, money, type Design } from '../lib/commerce'
@@ -360,20 +361,24 @@ function Journey() {
 
 /* ——— Value props ——— */
 function Values({ content }: { content: Record<string, any> }) {
+  const root = useRef<HTMLElement>(null)
   const items: { title: string; body: string }[] = content.items || []
+  useReveals(root, [], { bounce: true, replay: true })
   return (
-    <section className="sec sec--paper values" data-snap aria-labelledby="values-title">
+    <section ref={root} className="sec sec--paper values" data-snap aria-labelledby="values-title">
       <div className="wrap values__grid">
-        <figure className="values__visual">
+        <figure className="values__visual" data-reveal>
           <div className="values__arch photo-frame">
             <img src="/invitation/stage-source.jpg" alt="A floral wedding stage with a gold settee and chandeliers" loading="lazy" />
           </div>
         </figure>
         <div className="values__copy">
-          <RichHeadline id="values-title" className="display-lg" text={content.headline || FALLBACK.value_props.headline} />
-          <ul className="values__list">
+          <div data-reveal="lines">
+            <RichHeadline id="values-title" className="display-lg" text={content.headline || FALLBACK.value_props.headline} />
+          </div>
+          <ul className="values__list" data-reveal="stagger" data-reveal-delay="0.15">
             {items.map((item, i) => (
-              <li key={i}>
+              <li key={i} className="liquid-glass liquid-glass--light">
                 <h3>{item.title}</h3>
                 <p>{item.body}</p>
               </li>
@@ -394,12 +399,13 @@ function Worlds({ content }: { content: Record<string, any> }) {
   const track = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const [wide] = useState(() => window.matchMedia('(min-width: 761px)').matches)
+  useReveals(root, [], { bounce: true, replay: true })
 
   useEffect(() => {
     const el = root.current
     const rail = track.current
     if (!el || !rail || reduced) return
-    const { gsap } = ensureGsap()
+    const { gsap, ScrollTrigger } = ensureGsap()
     const mm = gsap.matchMedia()
     mm.add('(min-width: 761px)', () => {
       const distance = () => Math.max(0, rail.scrollWidth - rail.clientWidth)
@@ -415,14 +421,21 @@ function Worlds({ content }: { content: Record<string, any> }) {
           invalidateOnRefresh: true,
         },
       })
+      // Flat cards only: a 3D swing lets a card's near edge grow over its neighbour and, mid-scrub, fill the screen.
       gsap.utils.toArray<HTMLElement>('.worlds__card, .worlds__end', el).forEach((card) => {
-        gsap.to(card, {
-          keyframes: { rotationY: [26, 0, -26], scale: [0.86, 1, 0.86], z: [-80, 0, -80], easeEach: 'sine.inOut' },
-          ease: 'none',
-          transformPerspective: 1600,
-          scrollTrigger: { trigger: card, containerAnimation: travel, start: 'left right', end: 'right left', scrub: true },
-        })
         const along = { trigger: card, containerAnimation: travel, start: 'left right', end: 'right left', scrub: true }
+        gsap.to(card, {
+          keyframes: { scale: [0.9, 1, 0.9], opacity: [0.55, 1, 0.55], easeEach: 'sine.inOut' },
+          ease: 'none',
+          scrollTrigger: along,
+        })
+        ScrollTrigger.create({
+          trigger: card,
+          containerAnimation: travel,
+          start: 'left 62%',
+          end: 'right 38%',
+          toggleClass: 'is-center',
+        })
         const img = card.querySelector('.worlds__img img')
         if (img) gsap.fromTo(img, { xPercent: -7 }, { xPercent: 7, ease: 'none', scrollTrigger: along })
         const float = card.querySelector('.worlds__float')
@@ -444,8 +457,12 @@ function Worlds({ content }: { content: Record<string, any> }) {
       data-snap-steps={!reduced && wide ? '0,0.25,0.5,0.75,1' : undefined}
     >
       <div className="wrap worlds__head">
-        <RichHeadline id="worlds-title" className="display-lg" text={content.headline || FALLBACK.theme_showcase.headline} />
-        <p className="lede">{content.body}</p>
+        <div data-reveal="lines">
+          <RichHeadline id="worlds-title" className="display-lg" text={content.headline || FALLBACK.theme_showcase.headline} />
+        </div>
+        <p className="lede" data-reveal data-reveal-delay="0.1">
+          {content.body}
+        </p>
       </div>
       <div ref={track} className="worlds__track">
         {THEME_WORLDS.map((w) => {
@@ -465,7 +482,7 @@ function Worlds({ content }: { content: Record<string, any> }) {
               <div className="worlds__float" aria-hidden>
                 <InviteCardFront sample={sampleForTheme(w.slug)} />
               </div>
-              <div className="worlds__meta">
+              <div className="liquid-glass worlds__meta">
                 <p className="worlds__index">
                   {w.index} / {String(THEME_WORLDS.length).padStart(2, '0')}
                 </p>
@@ -486,7 +503,7 @@ function Worlds({ content }: { content: Record<string, any> }) {
             </article>
           )
         })}
-        <Link to="/themes" className="worlds__end" viewTransition>
+        <Link to="/themes" className="liquid-glass worlds__end" viewTransition>
           <span className="worlds__end-title">See every theme in detail</span>
           <span className="worlds__end-arrow">
             <ArrowIcon />
@@ -502,15 +519,20 @@ function Steps({ content }: { content: Record<string, any> }) {
   const root = useRef<HTMLElement>(null)
   const steps: { title: string; body: string }[] = content.steps || []
   const reduced = useReducedMotion()
+  useReveals(root, [], { bounce: true, replay: true })
 
   useEffect(() => {
     const el = root.current
     if (!el || reduced) return
     const { gsap } = ensureGsap()
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 65%', once: true } })
-      tl.from('.steps__line', { scaleX: 0, transformOrigin: 'left center', duration: 1.6, ease: EASE.inOut })
-        .from('.steps__list li', { opacity: 0, y: 24, duration: 0.9, stagger: 0.14, ease: EASE.out }, 0.3)
+      gsap.from('.steps__line', {
+        scaleX: 0,
+        transformOrigin: 'left center',
+        duration: 1.6,
+        ease: EASE.inOut,
+        scrollTrigger: { trigger: el, start: 'top 80%', end: 'bottom 20%', toggleActions: 'restart none restart none' },
+      })
     }, el)
     return () => ctx.revert()
   }, [reduced])
@@ -519,13 +541,17 @@ function Steps({ content }: { content: Record<string, any> }) {
     <section ref={root} className="sec sec--paper steps" data-snap aria-labelledby="steps-title">
       <div className="wrap">
         <div className="sec-head">
-          <RichHeadline id="steps-title" className="display-lg" text={content.headline || FALLBACK.how_it_works.headline} />
-          <p className="lede">Most hosts publish their first invitation in an afternoon.</p>
+          <div data-reveal="lines">
+            <RichHeadline id="steps-title" className="display-lg" text={content.headline || FALLBACK.how_it_works.headline} />
+          </div>
+          <p className="lede" data-reveal data-reveal-delay="0.1">
+            Most hosts publish their first invitation in an afternoon.
+          </p>
         </div>
         <div className="steps__line" aria-hidden />
-        <ol className="steps__list">
+        <ol className="steps__list" data-reveal="stagger" data-reveal-delay="0.2">
           {steps.map((s, i) => (
-            <li key={i}>
+            <li key={i} className="liquid-glass liquid-glass--light">
               <span className="steps__numeral">{['i', 'ii', 'iii', 'iv', 'v'][i] || i + 1}.</span>
               <h3>{s.title}</h3>
               <p>{s.body}</p>
@@ -541,27 +567,7 @@ function Steps({ content }: { content: Record<string, any> }) {
 function PriceStrip() {
   const designs = useDesigns()
   const root = useRef<HTMLElement>(null)
-  const reduced = useReducedMotion()
-
-  useEffect(() => {
-    const el = root.current
-    if (!el || reduced || !designs.length) return
-    const { gsap } = ensureGsap()
-    const ctx = gsap.context(() => {
-      gsap.from('.prices__card', {
-        opacity: 0,
-        y: 60,
-        rotateX: -14,
-        transformPerspective: 1200,
-        transformOrigin: '50% 100%',
-        duration: 1.2,
-        stagger: 0.12,
-        ease: EASE.out,
-        scrollTrigger: { trigger: el, start: 'top 70%', once: true },
-      })
-    }, el)
-    return () => ctx.revert()
-  }, [reduced, designs.length])
+  useReveals(root, [designs.length], { bounce: true, replay: true })
 
   if (!designs.length) return null
 
@@ -569,15 +575,17 @@ function PriceStrip() {
     <section ref={root} className="sec prices" data-snap aria-labelledby="prices-title">
       <div className="wrap">
         <div className="sec-head">
-          <div>
+          <div data-reveal>
             <p className="kicker">Pricing</p>
             <h2 id="prices-title" className="display-lg">
               One payment. <em>Yours to share.</em>
             </h2>
           </div>
-          <p className="lede">No subscription. Edit as often as you like and keep the link live until 90 days after the wedding.</p>
+          <p className="lede" data-reveal data-reveal-delay="0.1">
+            No subscription. Edit as often as you like and keep the link live until 90 days after the wedding.
+          </p>
         </div>
-        <div className="prices__grid">
+        <div className="prices__grid" data-reveal="stagger" data-reveal-delay="0.15">
           {designs.map((d) => {
             const w = worldFor(d.slug)
             return (
@@ -592,7 +600,7 @@ function PriceStrip() {
               <img src={d.art?.card || w.tall} alt="" loading="lazy" decoding="async" />
               <span className="prices__shade" aria-hidden />
               <span className="prices__sheen" aria-hidden />
-              <span className="prices__body">
+              <span className="liquid-glass prices__body">
                 <span className="prices__index">{w.index}</span>
                 <span className="prices__name">{d.name}</span>
                 <span className="prices__tag">{d.tagline}</span>

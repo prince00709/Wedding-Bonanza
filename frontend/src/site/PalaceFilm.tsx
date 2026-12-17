@@ -386,11 +386,12 @@ function Envelope({
       ms.forEach((mm) => (mm.opacity = sealFade))
     })
 
-    // Flap opens on its hinge and folds behind the card.
+    // Flap opens on its hinge and folds behind the card. It must swing past flat (> PI) so its tip
+    // leans away from the camera; short of PI the tip sits in front of the rising card and slices it.
     const f = inOut(seg(t, 0.1, 0.22))
     if (flap.current) {
-      flap.current.rotation.x = -f * Math.PI * 0.97
-      flap.current.position.z = f > 0.5 ? -0.012 : 0.05
+      flap.current.rotation.x = -f * Math.PI * 1.04
+      flap.current.position.z = f > 0.5 ? -0.02 : 0.05
     }
 
     // Card: rises out of the pocket, turns upright, comes forward, flips, then leads the way into the palace.
