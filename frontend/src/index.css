@@ -17,6 +17,8 @@
   --font-script: 'Great Vibes', cursive;
   --font-fraktur: 'UnifrakturCook', 'Times New Roman', serif;
   --font-sans: 'Outfit', 'Segoe UI', sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 * {
@@ -2072,6 +2074,11 @@ blockquote {
   margin-top: 1.5rem;
 }
 
+.royal-carousel--deep .royal-carousel__stage {
+  perspective: 1600px;
+  height: min(460px, 78vw);
+}
+
 .royal-carousel__stage {
   position: relative;
   height: min(420px, 70vw);
@@ -2092,8 +2099,12 @@ blockquote {
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 18px 36px rgba(80, 30, 40, 0.28);
-  transition: transform 0.55s var(--palace-ease, ease), opacity 0.45s ease;
+  transition: transform 0.55s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.45s ease;
   cursor: pointer;
+}
+
+.royal-carousel__card.is-center {
+  box-shadow: 0 22px 48px rgba(80, 30, 40, 0.38);
 }
 
 .royal-carousel__card img {
@@ -2124,6 +2135,208 @@ blockquote {
   cursor: pointer;
 }
 
+.royal-carousel--flat .royal-carousel__strip {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.royal-carousel--flat .royal-carousel__strip img {
+  width: 100%;
+  aspect-ratio: 0.72;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+}
+
+.royal-photo-memories {
+  margin-top: 0.5rem;
+  min-height: min(520px, 88vw);
+}
+
+.royal-photo-ring {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+}
+
+.royal-photo-ring__stage {
+  width: min(920px, 100%);
+  height: min(480px, 78vw);
+  border-radius: 18px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(255, 236, 220, 0.55), transparent 55%),
+    linear-gradient(180deg, rgba(255, 250, 246, 0.35), rgba(232, 196, 176, 0.25));
+  box-shadow: inset 0 0 0 1px rgba(201, 165, 93, 0.28);
+}
+
+.royal-photo-ring__stage:active {
+  cursor: grabbing;
+}
+
+.royal-photo-ring__stage canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.royal-photo-ring__bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.royal-photo-ring__nav {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 165, 93, 0.7);
+  background: rgba(255, 255, 255, 0.55);
+  color: #8b3a4b;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.royal-photo-ring__open {
+  border: 1px solid rgba(201, 165, 93, 0.65);
+  background: linear-gradient(180deg, #f7e4d4, #e8c4a8);
+  color: #5a3038;
+  border-radius: 999px;
+  padding: 0.55rem 1.25rem;
+  font: 500 0.86rem/1 var(--font-sans, 'Outfit', sans-serif);
+  cursor: pointer;
+}
+
+.royal-photo-ring__hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #b85c6a;
+}
+
+.royal-photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(30, 10, 18, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.royal-photo-lightbox img {
+  max-width: min(1100px, 96vw);
+  max-height: 88vh;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+.royal-photo-lightbox__close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.royal-step-stage {
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.royal-photo-reel__frame {
+  position: relative;
+  width: min(380px, 72vw);
+  aspect-ratio: 3 / 4;
+  margin: 0.75rem auto 0;
+}
+
+.royal-photo-reel__frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
+  opacity: 0;
+  box-shadow: 0 22px 48px rgba(80, 30, 40, 0.28);
+  transition: opacity 0.45s ease;
+}
+
+.royal-photo-reel__frame img.is-on {
+  opacity: 1;
+}
+
+.royal-photo-reel__bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  margin-top: 0.85rem;
+}
+
+.royal-photo-reel__bar p {
+  margin: 0;
+  min-width: 4.5rem;
+  font-size: 0.85rem;
+  color: #8b3a4b;
+}
+
+.royal-photo-reel__bar button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 165, 93, 0.7);
+  background: rgba(255, 255, 255, 0.55);
+  color: #8b3a4b;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.scroll-sections--cinematic .royal-gallery-section {
+  min-height: 100vh;
+  padding-bottom: 4rem;
+}
+
+.scroll-sections--cinematic .royal-gallery-section.royal-step-stage {
+  min-height: 0;
+  padding-bottom: 1.25rem;
+}
+
+.scroll-sections--cinematic .royal-arch-frame {
+  will-change: transform, clip-path;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-sections--cinematic .royal-arch-frame {
+    will-change: auto;
+  }
+}
+
+html.motion-reduced .royal-photo-ring__hint {
+  display: none;
+}
+
 .royal-functions-wrap {
   position: relative;
   padding: 1rem 0 2rem;
@@ -2133,6 +2346,39 @@ blockquote {
   position: relative;
   width: min(420px, 94vw);
   margin: 1.5rem auto 0;
+}
+
+.royal-functions__pane {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  clip-path: inset(10% 14% 10% 14% round 28px);
+  transform: translateY(18px) scale(0.97);
+  transition:
+    opacity 0.45s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    clip-path 0.62s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 0.62s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  pointer-events: none;
+}
+
+.royal-functions__pane.is-on {
+  position: relative;
+  opacity: 1;
+  clip-path: inset(0% 0% 0% 0% round 18px);
+  transform: none;
+  pointer-events: auto;
+}
+
+.royal-step-stage .royal-functions__stage {
+  width: min(340px, 78vw);
+  margin-top: 0.75rem;
+}
+
+.royal-step-stage .royal-functions__art {
+  max-height: min(58vh, 520px);
+  width: 100%;
+  object-fit: contain;
+  object-position: center top;
 }
 
 .royal-functions__art {
@@ -2259,11 +2505,29 @@ blockquote {
   cursor: pointer;
 }
 
+.royal-rsvp {
+  text-align: center;
+}
+
+.royal-rsvp .lead {
+  margin-inline: auto;
+}
+
 .royal-rsvp__grid {
   display: grid;
   gap: 1.25rem;
-  margin-top: 1.5rem;
+  width: min(920px, 100%);
+  margin: 1.5rem auto 0;
   text-align: left;
+}
+
+.royal-rsvp__form {
+  text-align: left;
+}
+
+.royal-rsvp__form input,
+.royal-rsvp__form textarea {
+  width: 100%;
 }
 
 @media (min-width: 900px) {
@@ -2271,6 +2535,11 @@ blockquote {
     grid-template-columns: 1.05fr 0.95fr;
     align-items: stretch;
   }
+}
+
+.royal-rsvp__grid--solo {
+  width: min(520px, 100%);
+  grid-template-columns: 1fr;
 }
 
 .royal-rsvp__form,
@@ -2556,39 +2825,85 @@ blockquote {
 
 .royal-audio-fab {
   position: fixed;
+  top: 16px;
   right: 16px;
-  bottom: 18px;
   z-index: 60;
-  width: 46px;
-  height: 46px;
+  width: 52px;
+  height: 52px;
+  border: 0;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 10px 24px rgba(80, 30, 40, 0.18);
+  background: #f6efe6;
+  box-shadow: 0 8px 22px rgba(74, 36, 28, 0.18);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.royal-audio-fab__bars {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 12px 10px;
-  cursor: pointer;
+  height: 18px;
 }
 
-.royal-audio-fab span {
-  width: 3px;
-  height: 10px;
+.royal-audio-fab__bars i {
+  display: block;
+  width: 3.5px;
+  height: 18px;
   border-radius: 2px;
-  background: #5a3038;
-  transform-origin: bottom;
+  background: #3a241c;
+  transform-origin: center;
+  transform: scaleY(0.45);
 }
 
-.royal-audio-fab.is-playing span {
-  animation: royalEq 0.9s ease-in-out infinite;
+.royal-audio-fab__bars i:nth-child(1) { height: 11px; }
+.royal-audio-fab__bars i:nth-child(2) { height: 18px; }
+.royal-audio-fab__bars i:nth-child(3) { height: 14px; }
+
+.royal-audio-fab.is-muted {
+  background: #fff7f6;
 }
 
-.royal-audio-fab.is-playing span:nth-child(2) { animation-delay: 0.15s; height: 14px; }
-.royal-audio-fab.is-playing span:nth-child(3) { animation-delay: 0.3s; height: 18px; }
-.royal-audio-fab.is-playing span:nth-child(4) { animation-delay: 0.45s; height: 12px; }
+.royal-audio-fab.is-muted .royal-audio-fab__bars i {
+  background: #d64545;
+  transform: scaleY(1);
+  animation: none;
+}
+
+.royal-audio-fab.is-playing:not(.is-analysed) .royal-audio-fab__bars i {
+  animation: royalEq 0.9s var(--ease-in-out) infinite;
+}
+
+.royal-audio-fab.is-playing:not(.is-analysed) .royal-audio-fab__bars i:nth-child(2) { animation-delay: 0.12s; }
+.royal-audio-fab.is-playing:not(.is-analysed) .royal-audio-fab__bars i:nth-child(3) { animation-delay: 0.24s; }
+
+.royal-audio-fab__slash {
+  position: absolute;
+  width: 2px;
+  height: 28px;
+  border-radius: 2px;
+  background: #d64545;
+  transform: rotate(42deg);
+}
+
+html.motion-reduced .royal-functions__pane {
+  transition: none;
+  transform: none;
+  clip-path: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .royal-functions__pane {
+    transition: none;
+    transform: none;
+    clip-path: none;
+  }
+  .royal-functions__pane:not(.is-on) {
+    opacity: 0;
+  }
+}
 
 @keyframes royalEq {
   0%, 100% { transform: scaleY(0.45); }
@@ -2736,4 +3051,163 @@ button.danger { background: #8b1e1e; color: #fff; }
 .guest-experience--night .scroll-sections--royal {
   background: linear-gradient(180deg, #e9e3ef 0%, #f3eee6 18%, #f3eee6 100%);
   color: #1b2440;
+}
+
+.incoming-call.is-leaving::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 40%, rgba(212, 175, 122, 0.45), rgba(240, 210, 196, 0.2) 55%, transparent 75%);
+}
+
+.royal-boot {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #3a1520;
+  color: #f7e4d4;
+  position: relative;
+  overflow: hidden;
+}
+
+.royal-boot__wash {
+  position: absolute;
+  inset: -8%;
+  background:
+    linear-gradient(180deg, rgba(58, 21, 32, 0.35), rgba(58, 21, 32, 0.72)),
+    url('/invitation/royal/Dreamy-Pink-Palace-Lake-Terrace.webp') center/cover;
+  filter: blur(10px);
+  transform: scale(1.04);
+}
+
+.royal-boot__mark {
+  position: relative;
+  text-align: center;
+  display: grid;
+  gap: 0.45rem;
+  justify-items: center;
+}
+
+.royal-boot__mark span {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+.royal-boot__mark strong {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
+  font-size: 2rem;
+}
+
+.royal-boot__bar {
+  width: 140px;
+  height: 2px;
+  margin-top: 0.6rem;
+  background: linear-gradient(90deg, transparent, #d4af7a, transparent);
+  animation: royal-boot-bar 1.2s ease-in-out infinite;
+}
+
+@keyframes royal-boot-bar {
+  50% { opacity: 0.35; transform: scaleX(0.7); }
+}
+
+.royal-film-hud {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.55rem 0.4rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(255, 248, 244, 0.86);
+  border: 1px solid rgba(201, 165, 93, 0.45);
+  box-shadow: 0 10px 30px rgba(74, 14, 31, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.royal-film-hud p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #5a3038;
+}
+
+.royal-film-hud p span {
+  display: block;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b85c6a;
+}
+
+.royal-film-hud button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.45rem 0.75rem;
+  background: #4a0e1f;
+  color: #fff7f2;
+  cursor: pointer;
+  font: 500 0.75rem/1 Outfit, sans-serif;
+}
+
+.royal-film-hud button:last-child {
+  background: transparent;
+  color: #4a0e1f;
+  border: 1px solid rgba(74, 14, 31, 0.25);
+}
+
+.royal-story__body,
+.royal-details__list,
+.royal-family__list {
+  max-width: 42rem;
+  margin: 1rem auto 0;
+}
+
+.royal-details__list,
+.royal-family__list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.royal-venue__photo {
+  width: min(720px, 92%);
+  border-radius: 16px;
+  margin: 1rem auto;
+  display: block;
+}
+
+.royal-closing--film .royal-closing__scene {
+  animation: royal-close-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes royal-close-drift {
+  to { transform: scale(1.04); }
+}
+
+.royal-replay {
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 720px) {
+  .royal-film-hud {
+    left: 0.6rem;
+    right: 0.6rem;
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .royal-boot__bar,
+  .royal-closing--film .royal-closing__scene,
+  .royal-functions__stage,
+  .royal-photo-reel__frame img {
+    animation: none;
+    transition: none;
+  }
 }

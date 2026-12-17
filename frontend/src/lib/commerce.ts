@@ -113,7 +113,7 @@ export interface InvitationHub extends InvitationCard {
   suggested_slug: string
   entitlements: Record<string, unknown> | null
   rsvp_summary: { total: number; attending: number; not_attending: number; maybe: number }
-  rsvps: { id: number; guest_name: string; email: string; phone: string | null; attendance: string; guest_count: number; message: string | null; created_at: string }[]
+  rsvps: { id: number; guest_name: string; email: string; phone: string | null; attendance: string; guest_count: number; meal_preference: string | null; message: string | null; created_at: string }[]
   views: { day: string; views: number }[]
   email_verified: boolean
 }
@@ -286,6 +286,16 @@ export async function fetchAccountOrder(number: string) {
 export async function fetchInvitationHub(id: number) {
   const { data } = await api.get(`/account/invitations/${id}/hub`)
   return data.data as InvitationHub
+}
+
+export async function updateInvitationRsvp(id: number, rsvpId: number, payload: { attendance: string; guest_count: number }) {
+  const { data } = await api.put(`/account/invitations/${id}/rsvps/${rsvpId}`, payload)
+  return data as { message: string }
+}
+
+export async function deleteInvitationRsvp(id: number, rsvpId: number) {
+  const { data } = await api.delete(`/account/invitations/${id}/rsvps/${rsvpId}`)
+  return data as { message: string }
 }
 
 export async function changeInvitationSlug(id: number, slug: string) {

@@ -28,7 +28,7 @@ export interface ThemeRow {
   compare_at_price: number | null
   is_purchasable: boolean
   featured: boolean
-  art: { cover?: string; scene?: string; card?: string }
+  art: { cover?: string; scene?: string; card?: string; audio?: string }
   preview_image: string | null
   demo_slug: string | null
   status: 'draft' | 'published'
@@ -221,6 +221,7 @@ interface ThemeForm {
   cover: string
   scene: string
   card: string
+  audio: string
   colors: Record<string, string>
 }
 
@@ -237,6 +238,7 @@ function toForm(t: ThemeRow): ThemeForm {
     cover: t.art?.cover ?? '',
     scene: t.art?.scene ?? '',
     card: t.art?.card ?? '',
+    audio: t.art?.audio ?? '',
     colors: Object.fromEntries(TOKEN_FIELDS.map((f) => [f.key, normalizeHex(colors[f.key]) || f.fallback])),
   }
 }
@@ -311,7 +313,7 @@ function ThemeDrawer({
         status: form.status,
         featured: form.featured,
         preview_image: form.preview_image || null,
-        art: { cover: form.cover || null, scene: form.scene || null, card: form.card || null },
+        art: { cover: form.cover || null, scene: form.scene || null, card: form.card || null, audio: form.audio || null },
         default_tokens: { ...(theme.default_tokens ?? {}), color: { ...(theme.default_tokens?.color ?? {}), ...form.colors } },
       })
       onSaved(out.data)
@@ -468,6 +470,7 @@ function ThemeDrawer({
                 <MediaField label="Card art" value={form.card} onChange={(url) => set('card', url)} folder="themes" aspect="4 / 5" optional error={errors.card} />
                 <MediaField label="Cover art" value={form.cover} onChange={(url) => set('cover', url)} folder="themes" optional error={errors.cover} />
                 <MediaField label="Scene art" value={form.scene} onChange={(url) => set('scene', url)} folder="themes" optional error={errors.scene} />
+                <MediaField label="Soundtrack" hint="Plays after the guest answers. Leave empty to use the theme’s built-in piece." value={form.audio} onChange={(url) => set('audio', url)} folder="themes" kinds={['audio']} optional error={errors.audio} />
               </div>
             </section>
 

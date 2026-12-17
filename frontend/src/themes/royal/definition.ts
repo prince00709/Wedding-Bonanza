@@ -28,7 +28,7 @@ export const royalTheme: ThemeDefinition = {
   },
   capabilities: {
     supportsCinematicCall: true,
-    supports3d: false,
+    supports3d: true,
     supportsOverlays: true,
   },
   guestSections: [

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { WeddingEvent } from '../../types/invitation'
+import { scrollToPinnedStep, stepList, usePinnedSteps } from './usePinnedSteps'
 
 const EVENT_ART_LIST = [
   '/invitation/royal/event-haldi.webp',
@@ -51,60 +52,92 @@ function timeLabel(t?: string | null) {
 export function FunctionsCarousel({
   events,
   mapUrl,
+  stepped = false,
+  snap = false,
 }: {
   events: WeddingEvent[]
   mapUrl?: string | null
+  /** Each scroll shows the next function, then the page continues downward. */
+  stepped?: boolean
+  snap?: boolean
 }) {
-  const [index, setIndex] = useState(0)
-  const list = useMemo(() => events, [events])
+  const rootRef = useRef<HTMLElement>(null)
+  const list = events
+  const pinnedIndex = usePinnedSteps(rootRef, list.length, stepped && list.length > 1)
+  const [manual, setManual] = useState(0)
   if (!list.length) return null
-  const event = list[index]
-  const art = artFor(event.title, index)
-  const directions = event.map_url || mapUrl
+  const index = stepped ? pinnedIndex : manual
+  const steps = stepped ? stepList(list.length) : undefined
+
+  const go = (next: number) => {
+    const i = (next + list.length) % list.length
+    if (stepped && list.length > 1) scrollToPinnedStep(rootRef.current, i, list.length)
+    else setManual(i)
+  }
 
   return (
-    <section className="royal-functions invite-section">
+    <section
+      ref={rootRef}
+      className={`royal-functions invite-section${stepped && list.length > 1 ? ' royal-step-stage' : ''}`}
+      {...(snap ? { 'data-snap': '', ...(steps ? { 'data-snap-steps': steps } : {}) } : {})}
+    >
       <h2>Wedding Functions</h2>
       <div className="royal-functions__stage">
-        <img className="royal-functions__art" src={art} alt="" />
-        <div className="royal-functions__card">
-          <h3>{event.title}</h3>
-          <ul>
-            {event.event_date && (
-              <li>
-                <span aria-hidden>📅</span> {shortDate(event.event_date)}
-              </li>
-            )}
-            {event.start_time && (
-              <li>
-                <span aria-hidden>🕒</span> {timeLabel(event.start_time)}
-                {event.end_time ? '' : ' onwards'}
-              </li>
-            )}
-            {(event.venue_name || event.venue_address) && (
-              <li>
-                <span aria-hidden>📍</span> {event.venue_name || event.venue_address}
-              </li>
-            )}
-          </ul>
-          <div className="royal-functions__actions">
-            {directions && (
-              <a className="royal-btn royal-btn--solid" href={directions} target="_blank" rel="noreferrer">
-                Get Directions
-              </a>
-            )}
-            {event.event_date && (
-              <a
-                className="royal-btn royal-btn--ghost"
-                href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${event.event_date.replace(/-/g, '')}/${event.event_date.replace(/-/g, '')}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Add to Calendar
-              </a>
-            )}
-          </div>
-        </div>
+        {list.map((item, i) => {
+          const on = i === index
+          const itemArt = artFor(item.title, i)
+          const itemDirections = item.map_url || mapUrl
+          return (
+            <div key={item.id} className={`royal-functions__pane${on ? ' is-on' : ''}`} aria-hidden={!on}>
+              <img
+                className="royal-functions__art"
+                src={itemArt}
+                alt=""
+                onError={(e) => {
+                  e.currentTarget.src = '/invitation/royal/gallery-1.webp'
+                }}
+              />
+              <div className="royal-functions__card">
+                <h3>{item.title}</h3>
+                <ul>
+                  {item.event_date && (
+                    <li>
+                      <span aria-hidden>📅</span> {shortDate(item.event_date)}
+                    </li>
+                  )}
+                  {item.start_time && (
+                    <li>
+                      <span aria-hidden>🕒</span> {timeLabel(item.start_time)}
+                      {item.end_time ? '' : ' onwards'}
+                    </li>
+                  )}
+                  {(item.venue_name || item.venue_address) && (
+                    <li>
+                      <span aria-hidden>📍</span> {item.venue_name || item.venue_address}
+                    </li>
+                  )}
+                </ul>
+                <div className="royal-functions__actions">
+                  {itemDirections && (
+                    <a className="royal-btn royal-btn--solid" href={itemDirections} target="_blank" rel="noreferrer">
+                      Get Directions
+                    </a>
+                  )}
+                  {item.event_date && (
+                    <a
+                      className="royal-btn royal-btn--ghost"
+                      href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(item.title)}&dates=${item.event_date.replace(/-/g, '')}/${item.event_date.replace(/-/g, '')}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Add to Calendar
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          )
+        })}
       </div>
       <div className="royal-functions__nav" aria-label="Function pages">
         {list.map((e, i) => (
@@ -113,15 +146,15 @@ export function FunctionsCarousel({
             type="button"
             className={i === index ? 'is-active' : ''}
             aria-label={e.title}
-            onClick={() => setIndex(i)}
+            onClick={() => go(i)}
           />
         ))}
       </div>
       <div className="royal-functions__arrows">
-        <button type="button" aria-label="Previous function" onClick={() => setIndex((i) => (i - 1 + list.length) % list.length)}>
+        <button type="button" aria-label="Previous function" onClick={() => go(index - 1)}>
           ‹
         </button>
-        <button type="button" aria-label="Next function" onClick={() => setIndex((i) => (i + 1) % list.length)}>
+        <button type="button" aria-label="Next function" onClick={() => go(index + 1)}>
           ›
         </button>
       </div>

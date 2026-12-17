@@ -4,10 +4,12 @@ import QRCode from 'qrcode'
 import { api, apiError } from '../../lib/api'
 import {
   changeInvitationSlug,
+  deleteInvitationRsvp,
   fetchInvitationHub,
   LIFECYCLE,
   setInvitationLive,
   shortDate,
+  updateInvitationRsvp,
   type InvitationHub as Hub,
 } from '../../lib/commerce'
 import { usePageMeta } from '../../site/usePageMeta'
@@ -22,14 +24,92 @@ function shareMessage(hub: Hub) {
 }
 
 function downloadCsv(hub: Hub) {
-  const head = ['Name', 'Email', 'Phone', 'Attendance', 'Guests', 'Message', 'Received']
-  const rows = hub.rsvps.map((r) => [r.guest_name, r.email, r.phone || '', r.attendance, String(r.guest_count), r.message || '', r.created_at])
+  const head = ['Name', 'Email', 'Phone', 'Attendance', 'Guests', 'Celebrations', 'Message', 'Received']
+  const rows = hub.rsvps.map((r) => [r.guest_name, r.email, r.phone || '', r.attendance, String(r.guest_count), r.meal_preference || '', r.message || '', r.created_at])
   const csv = [head, ...rows].map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   a.download = `rsvps-${hub.slug}.csv`
   a.click()
   URL.revokeObjectURL(a.href)
+}
+
+function RsvpRow({
+  invitationId,
+  row,
+  onChanged,
+  onError,
+}: {
+  invitationId: number
+  row: Hub['rsvps'][number]
+  onChanged: () => Promise<void>
+  onError: (text: string) => void
+}) {
+  const [attendance, setAttendance] = useState(row.attendance)
+  const [guestCount, setGuestCount] = useState(row.guest_count || 1)
+  const [busy, setBusy] = useState(false)
+  const dirty = attendance !== row.attendance || Number(guestCount) !== Number(row.guest_count)
+
+  useEffect(() => {
+    setAttendance(row.attendance)
+    setGuestCount(row.guest_count || 1)
+  }, [row.attendance, row.guest_count])
+
+  const save = async () => {
+    setBusy(true)
+    try {
+      await updateInvitationRsvp(invitationId, row.id, { attendance, guest_count: Number(guestCount) || 1 })
+      await onChanged()
+    } catch (err) {
+      onError(apiError(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async () => {
+    if (!window.confirm(`Remove ${row.guest_name}'s reply?`)) return
+    setBusy(true)
+    try {
+      await deleteInvitationRsvp(invitationId, row.id)
+      await onChanged()
+    } catch (err) {
+      onError(apiError(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <li className="rsvp-manage">
+      <div className="rsvp-manage__top">
+        <strong>{row.guest_name}</strong>
+        <span>{[row.email, row.phone].filter(Boolean).join(' · ')}</span>
+      </div>
+      {row.meal_preference && <small>Celebrations: {row.meal_preference}</small>}
+      {row.message && <small>“{row.message}”</small>}
+      <div className="rsvp-manage__fields">
+        <label>
+          Reply
+          <select value={attendance} onChange={(e) => setAttendance(e.target.value)}>
+            <option value="attending">Coming</option>
+            <option value="maybe">Maybe</option>
+            <option value="not_attending">Can&apos;t come</option>
+          </select>
+        </label>
+        <label>
+          Guests
+          <input type="number" min={1} max={20} value={guestCount} onChange={(e) => setGuestCount(Number(e.target.value))} />
+        </label>
+        <button type="button" className="site-btn site-btn--line" disabled={!dirty || busy} onClick={() => void save()}>
+          Save
+        </button>
+        <button type="button" className="site-btn site-btn--quiet" disabled={busy} onClick={() => void remove()}>
+          Remove
+        </button>
+      </div>
+    </li>
+  )
 }
 
 export function InvitationHub() {
@@ -311,15 +391,15 @@ export function InvitationHub() {
               </div>
             </div>
             {hub.rsvps.length ? (
-              <ul className="rsvp-list" style={{ listStyle: 'none', padding: 0, margin: '1.25rem 0 0' }}>
+              <ul className="rsvp-list">
                 {hub.rsvps.map((r) => (
-                  <li key={r.id}>
-                    <strong style={{ fontWeight: 500 }}>{r.guest_name}</strong>
-                    <span style={{ color: 'var(--muted)' }}>
-                      {r.attendance === 'attending' ? `Coming · ${r.guest_count}` : r.attendance === 'maybe' ? 'Maybe' : "Can't come"}
-                    </span>
-                    {r.message && <small>“{r.message}”</small>}
-                  </li>
+                  <RsvpRow
+                    key={r.id}
+                    invitationId={invitationId}
+                    row={r}
+                    onChanged={load}
+                    onError={(text) => setToast({ ok: false, text })}
+                  />
                 ))}
               </ul>
             ) : (

@@ -36,7 +36,15 @@ export function FallingPetals({ count = 16 }: FallingPetalsProps) {
       ),
     )
 
-    return () => tweens.forEach((t) => t.kill())
+    const onVis = () => {
+      tweens.forEach((t) => (document.hidden ? t.pause() : t.resume()))
+    }
+    document.addEventListener('visibilitychange', onVis)
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      tweens.forEach((t) => t.kill())
+    }
   }, [count])
 
   return (

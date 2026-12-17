@@ -75,11 +75,30 @@ class InvitationController extends Controller
             'message' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $rsvp = Rsvp::create([
+        $payload = [
             ...$validated,
-            'invitation_id' => $invitation->id,
             'guest_count' => $validated['guest_count'] ?? 1,
             'status' => 'pending',
+        ];
+
+        $rsvp = Rsvp::query()
+            ->where('invitation_id', $invitation->id)
+            ->where('email', $validated['email'])
+            ->latest('id')
+            ->first();
+
+        if ($rsvp) {
+            $rsvp->update($payload);
+
+            return response()->json([
+                'data' => $rsvp,
+                'message' => 'RSVP updated successfully',
+            ]);
+        }
+
+        $rsvp = Rsvp::create([
+            ...$payload,
+            'invitation_id' => $invitation->id,
         ]);
 
         return response()->json([

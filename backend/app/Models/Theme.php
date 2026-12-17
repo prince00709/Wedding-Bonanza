@@ -105,6 +105,7 @@ class Theme extends Model
             'default_tokens' => $this->default_tokens,
             'section_registry' => $this->section_registry,
             'capabilities' => $this->capabilities,
+            'art' => $this->art ?? [],
             'is_system' => $this->is_system,
         ];
     }

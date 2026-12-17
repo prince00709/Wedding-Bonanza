@@ -168,6 +168,8 @@ export function IncomingCall() {
       return
     }
 
+    el.classList.add('is-leaving')
+    window.dispatchEvent(new Event('wb-royal-answer'))
     gsap.to(el, {
       opacity: 0,
       duration: 0.55,
@@ -199,6 +201,40 @@ export function IncomingCall() {
       }),
     )
     return () => tweens.forEach((t) => t.kill())
+  }, [])
+
+  useEffect(() => {
+    if (sessionStorage.getItem('wb_royal_mute') === '1') return
+    let ctx: AudioContext | null = null
+    let stop = false
+    const ring = () => {
+      if (stop || answered.current) return
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!AC) return
+      ctx = new AC()
+      const playTone = (delay: number) => {
+        if (!ctx || stop) return
+        const o = ctx.createOscillator()
+        const g = ctx.createGain()
+        o.type = 'sine'
+        o.frequency.value = 784
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + delay)
+        g.gain.exponentialRampToValueAtTime(0.04, ctx.currentTime + delay + 0.04)
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + 0.35)
+        o.connect(g)
+        g.connect(ctx.destination)
+        o.start(ctx.currentTime + delay)
+        o.stop(ctx.currentTime + delay + 0.4)
+      }
+      playTone(0)
+      playTone(0.45)
+    }
+    window.addEventListener('pointerdown', ring, { once: true })
+    return () => {
+      stop = true
+      window.removeEventListener('pointerdown', ring)
+      void ctx?.close()
+    }
   }, [])
 
   useEffect(() => {

@@ -8,6 +8,11 @@ export function getLenis(): Lenis | null {
   return active
 }
 
+/** Guest themes (Royal) register their own Lenis so the section pager can drive it. */
+export function setActiveLenis(lenis: Lenis | null) {
+  active = lenis
+}
+
 /** Scrolls through Lenis when it is running so ScrollTrigger scrubs stay smooth. */
 export function scrollToY(y: number, duration = 1.6) {
   if (active) {

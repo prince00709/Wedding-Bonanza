@@ -67,6 +67,8 @@ Route::prefix('account')->group(function () {
         Route::post('/orders/{number}/test-complete', [CheckoutController::class, 'testComplete']);
 
         Route::get('/invitations/{id}/hub', [AccountController::class, 'invitation']);
+        Route::put('/invitations/{id}/rsvps/{rsvpId}', [AccountController::class, 'updateRsvp'])->whereNumber(['id', 'rsvpId']);
+        Route::delete('/invitations/{id}/rsvps/{rsvpId}', [AccountController::class, 'destroyRsvp'])->whereNumber(['id', 'rsvpId']);
         Route::put('/invitations/{id}/slug', [AccountController::class, 'updateSlug']);
         Route::post('/invitations/{id}/publish', [AccountController::class, 'publish']);
         Route::post('/invitations/{id}/pause', [AccountController::class, 'pause']);

@@ -101,6 +101,7 @@ export interface ThemeCatalog {
   section_registry?: Array<Record<string, unknown>>
   capabilities?: Record<string, boolean>
   is_system?: boolean
+  art?: { cover?: string; scene?: string; card?: string; audio?: string }
 }
 
 export interface InvitationSection {

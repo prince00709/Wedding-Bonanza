@@ -9,6 +9,7 @@ import { GardenExperience } from '../themes/garden/GardenExperience'
 import { MinimalExperience } from '../themes/minimal/MinimalExperience'
 import type { SectionInstance } from '../themes/types'
 import { recordInvitationView } from '../lib/commerce'
+import { RoyalBoot } from '../components/royal/RoyalBoot'
 
 export function GuestExperience() {
   const { slug = 'demo' } = useParams()
@@ -63,6 +64,9 @@ export function GuestExperience() {
   const sections = (invitation?.sections || undefined) as SectionInstance[] | undefined
 
   if (loading) {
+    const requested = params.get('theme')
+    const royalLoad = !requested || requested === 'royal' || requested === 'night'
+    if (royalLoad) return <RoyalBoot />
     return (
       <div className="boot-screen boot-screen--soft">
         <div className="boot-orb" />

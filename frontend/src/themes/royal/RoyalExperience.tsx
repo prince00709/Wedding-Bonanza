@@ -1,19 +1,20 @@
 import { useEffect } from 'react'
 import Lenis from 'lenis'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { IncomingCall } from '../../components/cinematic/IncomingCall'
 import { PalaceHero } from '../../components/cinematic/PalaceHero'
 import { FallingPetals } from '../../components/cinematic/FallingPetals'
 import { FloatingFanush } from '../../components/cinematic/FloatingFanush'
 import { AmbientAudio } from '../../components/cinematic/AmbientAudio'
 import { ScrollSections } from '../../components/sections/ScrollSections'
+import { FilmHUD } from '../../components/royal/FilmHUD'
+import { useRoyalFilmDirector } from '../../components/royal/useRoyalFilmDirector'
 import { useSceneStore } from '../../store/sceneStore'
+import { ensureGsap, prefersReducedMotion } from '../../site/motion'
+import { setActiveLenis } from '../../site/useSmoothScroll'
+import { useSectionPager } from '../../site/useSectionPager'
 import type { Invitation } from '../../types/invitation'
 import type { SectionInstance, ThemeTokens } from '../types'
 import { tokensToCssVars } from '../types'
-
-gsap.registerPlugin(ScrollTrigger)
 
 interface Props {
   invitation: Invitation
@@ -34,24 +35,27 @@ export function RoyalExperience({ invitation, slug, tokens, sections, variant }:
   const phase = useSceneStore((s) => s.phase)
   const showScroll = useSceneStore((s) => s.showScroll)
   const cssVars = tokensToCssVars(tokens)
+  const reduced = prefersReducedMotion()
 
   useEffect(() => {
     if (!showScroll) return
-    const coarse = window.matchMedia('(pointer: coarse)').matches
-    if (coarse) {
+    const { ScrollTrigger } = ensureGsap()
+
+    if (reduced || window.matchMedia('(pointer: coarse)').matches) {
       ScrollTrigger.refresh()
       const onResize = () => ScrollTrigger.refresh()
       window.addEventListener('resize', onResize)
       return () => window.removeEventListener('resize', onResize)
     }
 
-    const lenis = new Lenis({ duration: 1.15, smoothWheel: true })
+    const { gsap } = ensureGsap()
+    const lenis = new Lenis({ duration: 1.15, smoothWheel: true, wheelMultiplier: 0.9, respectReducedMotion: false })
+    setActiveLenis(lenis)
     lenis.on('scroll', ScrollTrigger.update)
-    const raf = (time: number) => {
-      lenis.raf(time)
-      requestAnimationFrame(raf)
-    }
-    const id = requestAnimationFrame(raf)
+    const tick = (time: number) => lenis.raf(time * 1000)
+    gsap.ticker.add(tick)
+    gsap.ticker.lagSmoothing(0)
+
     const refresh = () => {
       lenis.resize()
       ScrollTrigger.refresh()
@@ -61,13 +65,22 @@ export function RoyalExperience({ invitation, slug, tokens, sections, variant }:
     const t = window.setTimeout(refresh, 400)
 
     return () => {
-      cancelAnimationFrame(id)
       window.clearTimeout(t)
       window.removeEventListener('resize', refresh)
       window.removeEventListener('load', refresh)
+      gsap.ticker.remove(tick)
       lenis.destroy()
+      setActiveLenis(null)
     }
-  }, [showScroll])
+  }, [showScroll, reduced])
+
+  useSectionPager(showScroll && !reduced)
+  const film = useRoyalFilmDirector(showScroll)
+  const resetScene = useSceneStore((s) => s.resetScene)
+  const replay = () => {
+    window.scrollTo(0, 0)
+    resetScene()
+  }
 
   const showCall = sectionEnabled(sections, 'incoming_call') && phase === 'CALL_INCOMING'
   const showHero = phase !== 'CALL_INCOMING' && sectionEnabled(sections, 'palace_hero')
@@ -98,7 +111,12 @@ export function RoyalExperience({ invitation, slug, tokens, sections, variant }:
             </>
           )}
           <PalaceHero />
-          {showScroll && <ScrollSections slug={slug} sections={sections} />}
+          {showScroll && (
+            <>
+              <ScrollSections slug={slug} sections={sections} variant="royal" onReplay={replay} />
+              <FilmHUD label={film.label} onRsvp={() => film.go('rsvp')} onReplay={replay} />
+            </>
+          )}
         </>
       )}
     </div>

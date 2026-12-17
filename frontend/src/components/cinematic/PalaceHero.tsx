@@ -151,7 +151,8 @@ export function PalaceHero() {
       root.classList.remove('is-introducing')
       root.classList.add('is-opened', 'is-intro-done')
       gsap.set(q('.palace-hero__bg'), { autoAlpha: 1 })
-      gsap.set(q(INTRO_TARGETS), { autoAlpha: 1 })
+      gsap.set(q('.palace-hero__names'), { autoAlpha: 1, y: 0, clipPath: 'none' })
+      gsap.set(q(INTRO_TARGETS), { autoAlpha: 1, y: 0, clipPath: 'none' })
       setPhase('STAGE_REVEAL')
       markScrollReady()
       unlockInteraction()
@@ -178,9 +179,9 @@ export function PalaceHero() {
     gsap.set(q('.palace-hero__flower'), { autoAlpha: 0 })
     gsap.set(q('.palace-hero__garland'), { autoAlpha: 0 })
     gsap.set(q('.palace-hero__couple'), { autoAlpha: 0 })
-    gsap.set(q('.palace-hero__welcome'), { autoAlpha: 0 })
-    gsap.set(q('.palace-hero__name'), { autoAlpha: 0 })
-    gsap.set(q('.palace-hero__amp'), { autoAlpha: 0 })
+    gsap.set(q('.palace-hero__welcome'), { autoAlpha: 0, y: 10 })
+    gsap.set(q('.palace-hero__name, .palace-hero__amp'), { autoAlpha: 1, y: 0 })
+    gsap.set(q('.palace-hero__names'), { autoAlpha: 0, y: 26, clipPath: 'inset(0% 0% 100% 0%)' })
     gsap.set(q('.palace-hero__scroll'), { autoAlpha: 0 })
 
     const tl = gsap.timeline({ defaults: { ease: 'power2.out' }, onComplete: finish })
@@ -190,13 +191,15 @@ export function PalaceHero() {
     tl.to(q('.palace-hero__flower'), { autoAlpha: 1, stagger: 0.1 * s, duration: 0.9 * s }, 1.9 * s)
     tl.to(q('.palace-hero__garland'), { autoAlpha: 1, duration: 0.8 * s }, 1.95 * s)
     tl.to(q('.palace-hero__couple'), { autoAlpha: 1, duration: 1 * s }, 2.05 * s)
-    tl.to(q('.palace-hero__welcome'), { autoAlpha: 1, duration: 0.55 * s }, 3.1 * s)
-    tl.to(q('.palace-hero__name--groom'), { autoAlpha: 1, duration: 0.5 * s }, 3.55 * s)
-    tl.to(q('.palace-hero__amp'), { autoAlpha: 1, duration: 0.3 * s }, 3.9 * s)
-    tl.to(q('.palace-hero__name--bride'), { autoAlpha: 1, duration: 0.5 * s }, 4.15 * s)
-    tl.to(q('.palace-hero__scroll'), { autoAlpha: 1, duration: 0.35 * s }, 4.55 * s)
+    tl.to(q('.palace-hero__welcome'), { autoAlpha: 1, y: 0, duration: 0.45 * s, ease: 'expo.out' }, 2.35 * s)
+    tl.to(
+      q('.palace-hero__names'),
+      { autoAlpha: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.95 * s, ease: 'expo.out' },
+      2.55 * s,
+    )
+    tl.to(q('.palace-hero__scroll'), { autoAlpha: 1, duration: 0.35 * s }, 3.45 * s)
 
-    const failSafe = window.setTimeout(finish, Math.ceil(6500 * s))
+    const failSafe = window.setTimeout(finish, Math.ceil(5200 * s))
 
     return () => {
       alive = false

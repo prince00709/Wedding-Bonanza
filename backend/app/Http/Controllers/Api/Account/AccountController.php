@@ -56,10 +56,34 @@ class AccountController extends Controller
                 'not_attending' => $rsvps->where('attendance', 'not_attending')->count(),
                 'maybe' => $rsvps->where('attendance', 'maybe')->count(),
             ],
-            'rsvps' => $rsvps->map->only(['id', 'guest_name', 'email', 'phone', 'attendance', 'guest_count', 'message', 'created_at'])->values(),
+            'rsvps' => $rsvps->map->only(['id', 'guest_name', 'email', 'phone', 'attendance', 'guest_count', 'meal_preference', 'message', 'created_at'])->values(),
             'views' => $views,
             'email_verified' => $request->user()->email_verified_at !== null,
         ]]);
+    }
+
+    public function updateRsvp(Request $request, int $id, int $rsvpId): JsonResponse
+    {
+        $invitation = $this->owned($request, $id);
+        $rsvp = $invitation->rsvps()->whereKey($rsvpId)->firstOrFail();
+        $data = $request->validate([
+            'attendance' => ['required', 'in:attending,not_attending,maybe'],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:20'],
+        ]);
+        $rsvp->update($data);
+
+        return response()->json([
+            'data' => $rsvp->only(['id', 'guest_name', 'email', 'phone', 'attendance', 'guest_count', 'meal_preference', 'message', 'created_at']),
+            'message' => 'Reply updated',
+        ]);
+    }
+
+    public function destroyRsvp(Request $request, int $id, int $rsvpId): JsonResponse
+    {
+        $invitation = $this->owned($request, $id);
+        $invitation->rsvps()->whereKey($rsvpId)->firstOrFail()->delete();
+
+        return response()->json(['message' => 'Reply removed']);
     }
 
     public function updateSlug(Request $request, SlugService $slugs, int $id): JsonResponse

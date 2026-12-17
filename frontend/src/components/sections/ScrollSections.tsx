@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { submitRsvp } from '../../lib/api'
 import { useInvitationStore } from '../../store/invitationStore'
+import { ensureGsap, prefersReducedMotion, EASE } from '../../site/motion'
 import type { SectionInstance } from '../../themes/types'
 import { FloralTop, SectionLanterns, SkyLanterns } from '../royal/RoyalDecor'
 import { SaveTheDate } from '../royal/SaveTheDate'
+import { PhotoMemories } from '../royal/PhotoMemories'
 import { PhotoCarousel } from '../royal/PhotoCarousel'
 import { FunctionsCarousel } from '../royal/FunctionsCarousel'
-
-gsap.registerPlugin(ScrollTrigger)
+import { stepList } from '../royal/usePinnedSteps'
 
 const FALLBACK_GALLERY = [1, 2, 3, 4, 5, 6].map((n) => ({
   id: `fallback-${n}`,
-  src: `/invitation/royal/gallery-${n}.png`,
+  src: `/invitation/royal/gallery-${n}.webp`,
+  srcSet: `/invitation/royal/gallery-${n}.webp 1x`,
   alt: `Memory ${n}`,
 }))
 
@@ -27,10 +27,12 @@ export function ScrollSections({
   slug,
   sections,
   variant = 'royal',
+  onReplay,
 }: {
   slug: string
   sections?: SectionInstance[]
   variant?: 'royal' | 'garden' | 'minimal'
+  onReplay?: () => void
 }) {
   const invitation = useInvitationStore((s) => s.invitation)
   const [rsvpStatus, setRsvpStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -73,36 +75,172 @@ export function ScrollSections({
     return ['All Events', ...titles]
   }, [invitation?.events])
 
+  const cinematic = variant === 'royal'
+  const storyLong = (couple?.couple_story || '').trim().length >= 120
+  const extraFamily = family.filter((f) => !/parent|father|mother/i.test(f.role || '')).length > 0 || family.length > 4
+  const detailLines = (invitation?.events || []).flatMap((e) => {
+    const bits = [e.dress_code, e.description].filter(Boolean) as string[]
+    return bits.map((text) => ({ id: `${e.id}-${text.slice(0, 12)}`, title: e.title, text }))
+  })
+
   useEffect(() => {
+    const { gsap, ScrollTrigger } = ensureGsap()
+    const reduced = prefersReducedMotion()
+    const root = `.scroll-sections--${variant}`
+
     const ctx = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>('.invite-section').forEach((section) => {
+      if (reduced || !cinematic) {
+        gsap.utils.toArray<HTMLElement>(`${root} .invite-section`).forEach((section) => {
+          gsap.fromTo(
+            section,
+            { opacity: 0.4, y: 28 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.75,
+              ease: EASE.soft,
+              scrollTrigger: { trigger: section, start: 'top 90%' },
+            },
+          )
+        })
+        return
+      }
+
+      // Meet — lead: tableau; support: copy; decoration: lanterns (no move)
+      const meet = document.querySelector<HTMLElement>(`${root} .royal-meet`)
+      if (meet) {
+        const fountain = meet.querySelector('.royal-tableau__fountain')
+        const people = meet.querySelectorAll('.royal-person')
+        const frames = meet.querySelectorAll('.royal-arch-frame')
         gsap.fromTo(
-          section,
-          { opacity: 0.35, y: 36 },
+          meet.querySelectorAll('.quote-text, .eyebrow, h2, .lead, .royal-hashtag'),
+          { opacity: 0, y: 36 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.9,
-            ease: 'power2.out',
-            scrollTrigger: { trigger: section, start: 'top 88%' },
+            duration: 0.85,
+            ease: EASE.out,
+            stagger: 0.06,
+            scrollTrigger: { trigger: meet, start: 'top 78%' },
+          },
+        )
+        if (fountain) {
+          gsap.fromTo(
+            fountain,
+            { y: 48, opacity: 0.55 },
+            {
+              y: 0,
+              opacity: 1,
+              ease: 'none',
+              scrollTrigger: { trigger: meet, start: 'top 80%', end: 'bottom 40%', scrub: true },
+            },
+          )
+        }
+        gsap.fromTo(
+          people,
+          { y: 64, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 1,
+            ease: EASE.out,
+            stagger: 0.12,
+            scrollTrigger: { trigger: meet.querySelector('.royal-tableau'), start: 'top 75%' },
+          },
+        )
+        gsap.fromTo(
+          frames,
+          { clipPath: 'inset(12% 10% 12% 10% round 12px)', scale: 1.06 },
+          {
+            clipPath: 'inset(0% 0% 0% 0% round 12px)',
+            scale: 1,
+            duration: 1.15,
+            ease: EASE.out,
+            stagger: 0.14,
+            scrollTrigger: { trigger: meet.querySelector('.royal-tableau'), start: 'top 70%' },
+          },
+        )
+        gsap.utils.toArray<HTMLElement>(`${root} .royal-person--groom, ${root} .royal-person--bride`).forEach((el, i) => {
+          gsap.to(el, {
+            y: -10,
+            duration: 2.8,
+            ease: 'sine.inOut',
+            yoyo: true,
+            repeat: -1,
+            delay: i * 1.1,
+          })
+        })
+      }
+
+      // Save the date — short pin + scale settle on the date lead
+      const save = document.querySelector<HTMLElement>(`${root} .royal-save`)
+      if (save) {
+        const lead = save.querySelector('h2, .royal-hearts')
+        gsap.fromTo(
+          save.querySelectorAll('.eyebrow, h2, .lead, .royal-envelope, .royal-hearts, .royal-calendar'),
+          { opacity: 0, y: 32 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.8,
+            ease: EASE.out,
+            stagger: 0.05,
+            scrollTrigger: { trigger: save, start: 'top 80%' },
+          },
+        )
+        if (lead) {
+          gsap.fromTo(
+            lead,
+            { scale: 0.94 },
+            {
+              scale: 1,
+              ease: 'none',
+              scrollTrigger: { trigger: save, start: 'top 60%', end: 'top 20%', scrub: true },
+            },
+          )
+        }
+      }
+
+      // Gallery copy rise (ring handles its own pin)
+      const gallery = document.querySelector<HTMLElement>(`${root} .royal-gallery-section`)
+      if (gallery) {
+        gsap.fromTo(
+          gallery.querySelectorAll('.eyebrow, h2, .lead'),
+          { opacity: 0, y: 28 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.8,
+            ease: EASE.out,
+            stagger: 0.05,
+            scrollTrigger: { trigger: gallery, start: 'top 82%' },
+          },
+        )
+      }
+
+      // Quiet rise for contacts / rsvp / closing
+      gsap.utils.toArray<HTMLElement>(`${root} .royal-contacts, ${root} .royal-rsvp, ${root} .royal-closing`).forEach((section) => {
+        gsap.fromTo(
+          section.querySelectorAll('.eyebrow, h2, .lead, .royal-contacts__grid, .royal-rsvp__grid, .royal-closing__copy'),
+          { opacity: 0, y: 30 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.8,
+            ease: EASE.out,
+            stagger: 0.04,
+            scrollTrigger: { trigger: section, start: 'top 85%' },
           },
         )
       })
-
-      // Slow float — groom / bride blocks only (fountain stays still)
-      gsap.utils.toArray<HTMLElement>('.royal-person--groom, .royal-person--bride').forEach((el, i) => {
-        gsap.to(el, {
-          y: -14,
-          duration: 2.4,
-          ease: 'sine.inOut',
-          yoyo: true,
-          repeat: -1,
-          delay: i * 1.2,
-        })
-      })
     })
-    return () => ctx.revert()
-  }, [invitation?.id])
+
+    const refresh = window.setTimeout(() => ScrollTrigger.refresh(), 350)
+    return () => {
+      window.clearTimeout(refresh)
+      ctx.revert()
+    }
+  }, [invitation?.id, variant, cinematic])
 
   if (!invitation) return null
 
@@ -149,10 +287,14 @@ export function ScrollSections({
       ? undefined
       : undefined
 
+  const snap = cinematic ? true : undefined
+  const motionFull = !prefersReducedMotion()
+  const photoSteps = stepList(galleryPhotos.length)
+
   return (
-    <div className={`scroll-sections scroll-sections--${variant}`}>
+    <div className={`scroll-sections scroll-sections--${variant}${cinematic ? ' scroll-sections--cinematic' : ''}`}>
       {sectionEnabled(sections, 'meet_couple') && (
-        <section className="invite-section royal-meet royal-meet--continue">
+        <section className="invite-section royal-meet royal-meet--continue" data-chapter={cinematic ? 'meet' : undefined} {...(snap ? { 'data-snap': '' } : {})}>
           <div className="royal-seam royal-seam--no-garland" aria-hidden>
             <SectionLanterns />
           </div>
@@ -177,6 +319,7 @@ export function ScrollSections({
                   src="/invitation/royal/Tiered-Fountain.webp"
                   alt=""
                   aria-hidden
+                  decoding="async"
                 />
 
                 <article className="royal-person royal-person--groom">
@@ -186,6 +329,7 @@ export function ScrollSections({
                       className="royal-arch-frame__photo"
                       src={assetUrl(couple.groom_photo) || '/invitation/royal/groom.png'}
                       alt={couple.groom_full_name}
+                      decoding="async"
                     />
                   </div>
                   <div className="royal-person__copy">
@@ -207,6 +351,7 @@ export function ScrollSections({
                       className="royal-arch-frame__photo"
                       src={assetUrl(couple.bride_photo) || '/invitation/royal/bride.png'}
                       alt={couple.bride_full_name}
+                      decoding="async"
                     />
                   </div>
                   <div className="royal-person__copy">
@@ -251,39 +396,102 @@ export function ScrollSections({
         </section>
       )}
 
+      {cinematic && storyLong && couple?.couple_story && (
+        <section className="invite-section royal-story" data-chapter="story" {...(snap ? { 'data-snap': '' } : {})}>
+          <p className="eyebrow royal-script">Our Story</p>
+          <h2>How we found each other</h2>
+          <div className="royal-rule" />
+          <p className="royal-story__body">{couple.couple_story}</p>
+        </section>
+      )}
+
       {sectionEnabled(sections, 'save_the_date') && invitation.wedding_date && (
-        <SaveTheDate
-          weddingDate={invitation.wedding_date}
-          venueLine={
-            venue
-              ? [venue.name, venue.address, venue.city].filter(Boolean).join(', ')
-              : venueLine
-          }
-          quote={undefined}
-        />
+        <div data-chapter={cinematic ? 'date' : undefined} {...(snap ? { 'data-snap': '' } : {})}>
+          <SaveTheDate
+            weddingDate={invitation.wedding_date}
+            venueLine={
+              venue
+                ? [venue.name, venue.address, venue.city].filter(Boolean).join(', ')
+                : venueLine
+            }
+            quote={undefined}
+          />
+        </div>
       )}
 
       {sectionEnabled(sections, 'gallery') && (
-        <section className="invite-section royal-gallery-section">
+        <section
+          className={`invite-section royal-gallery-section${snap && motionFull && galleryPhotos.length > 1 ? ' royal-step-stage' : ''}`}
+          data-chapter={cinematic ? 'photos' : undefined}
+          {...(snap ? { 'data-snap': '', ...(photoSteps && motionFull ? { 'data-snap-steps': photoSteps } : {}) } : {})}
+        >
           <FloralTop />
           <SectionLanterns />
           <SkyLanterns count={5} />
           <p className="eyebrow royal-script">Captured Moments</p>
           <h2>Photo Memories</h2>
           <p className="lead">Every smile, every laugh, every stolen glance — captured forever.</p>
-          <PhotoCarousel photos={galleryPhotos} />
+          {cinematic ? <PhotoMemories photos={galleryPhotos} cinematic /> : <PhotoCarousel photos={galleryPhotos} />}
         </section>
       )}
 
       {sectionEnabled(sections, 'events') && invitation.events?.length > 0 && (
-        <div className="royal-functions-wrap">
+        <div className="royal-functions-wrap" data-chapter={cinematic ? 'events' : undefined}>
           <SkyLanterns count={7} />
-          <FunctionsCarousel events={invitation.events} mapUrl={venue?.map_link} />
+          <FunctionsCarousel events={invitation.events} mapUrl={venue?.map_link} stepped={Boolean(snap && motionFull)} snap={Boolean(snap)} />
         </div>
       )}
 
+      {cinematic && venue && (
+        <section className="invite-section royal-venue" data-chapter="venue" {...(snap ? { 'data-snap': '' } : {})}>
+          <p className="eyebrow royal-script">The Place</p>
+          <h2>{venue.name}</h2>
+          <div className="royal-rule" />
+          <p className="lead">{[venue.address, venue.city].filter(Boolean).join(', ')}</p>
+          {venue.image && <img className="royal-venue__photo" src={assetUrl(venue.image)} alt="" loading="lazy" decoding="async" />}
+          <div className="royal-rsvp__map glass-card">
+            <iframe title="Venue map" src={mapEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+          </div>
+          {venue.map_link && (
+            <a className="royal-btn royal-btn--solid" href={venue.map_link} target="_blank" rel="noreferrer">
+              Open in Maps
+            </a>
+          )}
+        </section>
+      )}
+
+      {cinematic && detailLines.length > 0 && (
+        <section className="invite-section royal-details" data-chapter="details" {...(snap ? { 'data-snap': '' } : {})}>
+          <p className="eyebrow royal-script">Before you arrive</p>
+          <h2>Wedding details</h2>
+          <ul className="royal-details__list">
+            {detailLines.map((line) => (
+              <li key={line.id}>
+                <strong>{line.title}</strong>
+                <span>{line.text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {cinematic && extraFamily && (
+        <section className="invite-section royal-family" data-chapter="family" {...(snap ? { 'data-snap': '' } : {})}>
+          <p className="eyebrow royal-script">With love</p>
+          <h2>Family</h2>
+          <ul className="royal-family__list">
+            {family.map((f) => (
+              <li key={f.id}>
+                <strong>{f.name}</strong>
+                <span>{f.role}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {sectionEnabled(sections, 'contacts') && invitation.contacts?.length > 0 && (
-        <section className="invite-section royal-contacts">
+        <section className="invite-section royal-contacts" data-chapter={cinematic ? 'contacts' : undefined} {...(snap ? { 'data-snap': '' } : {})}>
           <FloralTop />
           <p className="eyebrow royal-script">Here For You</p>
           <h2>Wedding Contacts</h2>
@@ -321,14 +529,14 @@ export function ScrollSections({
       )}
 
       {sectionEnabled(sections, 'rsvp') && (
-        <section className="invite-section royal-rsvp" id="rsvp">
+        <section className="invite-section royal-rsvp" id="rsvp" data-chapter={cinematic ? 'rsvp' : undefined} {...(snap ? { 'data-snap': '' } : {})}>
           <FloralTop />
           <SectionLanterns />
           <p className="eyebrow royal-script">Kindly Respond</p>
           <h2>Will You Be Joining Us?</h2>
           <p className="lead">We would love to know if you&apos;ll be celebrating with us.</p>
 
-          <div className="royal-rsvp__grid">
+          <div className={`royal-rsvp__grid${cinematic && venue ? ' royal-rsvp__grid--solo' : ''}`}>
             <form className="royal-rsvp__form glass-card" onSubmit={onSubmit}>
               <div className="royal-attendance">
                 <button
@@ -415,15 +623,17 @@ export function ScrollSections({
               {rsvpStatus === 'error' && <p className="error">Something went wrong. Please try again.</p>}
             </form>
 
-            <div className="royal-rsvp__map glass-card">
-              <iframe title="Venue map" src={mapEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
-            </div>
+            {!(cinematic && venue) && (
+              <div className="royal-rsvp__map glass-card">
+                <iframe title="Venue map" src={mapEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+              </div>
+            )}
           </div>
         </section>
       )}
 
       {sectionEnabled(sections, 'closing') && (
-        <section className="invite-section royal-closing">
+        <section className={`invite-section royal-closing${cinematic ? ' royal-closing--film' : ''}`} data-chapter={cinematic ? 'close' : undefined} {...(snap ? { 'data-snap': '' } : {})}>
           <div
             className="royal-closing__scene"
             style={{ backgroundImage: `url(/invitation/royal/Sunset-Terrace.webp)` }}
@@ -458,6 +668,11 @@ export function ScrollSections({
                 })}
                 {venueLine ? ` · ${venueLine}` : ''}
               </p>
+            )}
+            {onReplay && (
+              <button type="button" className="royal-btn royal-btn--ghost royal-replay" onClick={onReplay}>
+                Replay invitation
+              </button>
             )}
           </div>
         </section>

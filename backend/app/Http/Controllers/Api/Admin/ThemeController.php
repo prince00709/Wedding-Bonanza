@@ -123,6 +123,7 @@ class ThemeController extends Controller
             'art.cover' => ['nullable', 'string', 'max:500'],
             'art.scene' => ['nullable', 'string', 'max:500'],
             'art.card' => ['nullable', 'string', 'max:500'],
+            'art.audio' => ['nullable', 'string', 'max:500'],
             'status' => ['sometimes', 'in:draft,published'],
             'default_tokens' => ['nullable', 'array'],
             'section_registry' => ['nullable', 'array'],
@@ -130,7 +131,7 @@ class ThemeController extends Controller
         ]);
         if (array_key_exists('art', $validated)) {
             $validated['art'] = array_filter(
-                array_intersect_key($validated['art'] ?? [], array_flip(['cover', 'scene', 'card'])),
+                array_intersect_key($validated['art'] ?? [], array_flip(['cover', 'scene', 'card', 'audio'])),
                 fn ($v) => $v !== null && $v !== '',
             );
         }
