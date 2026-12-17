@@ -78,10 +78,10 @@ final class LoginAppearanceDefaults
             'footer' => [
                 'copyright' => 'Wedding Bonanza. All rights reserved.',
                 'links' => [
-                    ['label' => 'Privacy Policy', 'href' => '/'],
-                    ['label' => 'Terms of Service', 'href' => '/'],
-                    ['label' => 'Cookie Policy', 'href' => '/'],
-                    ['label' => 'Accessibility', 'href' => '/'],
+                    ['label' => 'Privacy Policy', 'href' => '/privacy'],
+                    ['label' => 'Terms of Service', 'href' => '/terms'],
+                    ['label' => 'Cookie Policy', 'href' => '/cookies'],
+                    ['label' => 'Accessibility', 'href' => '/accessibility'],
                 ],
             ],
             'appearance' => [

@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { SiteShell } from '../site/SiteShell'
 import { usePageMeta } from '../site/usePageMeta'
 import { apiError } from '../lib/api'
 import { fetchCheckoutOptions, fetchQuote, money, placeOrder, type CheckoutOptions, type Quote } from '../lib/commerce'
 import { useCustomerStore } from '../store/customerStore'
+import { useReveals } from '../site/useReveals'
+import { worldFor, worldVars } from '../site/siteData'
 import './account/portal.css'
+import './checkout.css'
 
 const GATEWAY_COPY: Record<string, string> = {
   sslcommerz: 'bKash, Nagad, Rocket, Visa, Mastercard or internet banking through SSLCommerz.',
@@ -108,6 +111,9 @@ export function Checkout() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const key = useRef(newKey())
+  const page = useRef<HTMLDivElement>(null)
+  const world = worldFor(design)
+  useReveals(page, [], { bounce: true })
 
   useEffect(() => {
     hydrate()
@@ -161,12 +167,15 @@ export function Checkout() {
 
   return (
     <SiteShell>
-      <div className="pt">
+      <div ref={page} className="pt co" style={worldVars(world) as CSSProperties}>
+        <div className="co-bg" aria-hidden>
+          <img src={world.scene} alt="" data-parallax="0.06" />
+        </div>
         <div className="wrap">
           <Link to={`/themes/${design}`} className="pt-back">
             ← Back to the design
           </Link>
-          <div className="pt-head">
+          <div className="pt-head" data-reveal>
             <div>
               <span className="kicker">Checkout</span>
               <h1 className="pt-title">
@@ -179,7 +188,7 @@ export function Checkout() {
           {quoteError && <p className="notice notice--bad">{quoteError}</p>}
 
           <div className="pt-grid">
-            <div>
+            <div data-reveal="stagger">
               {customer ? (
                 <section className="glass">
                   <div className="glass__head">
@@ -243,7 +252,7 @@ export function Checkout() {
             </div>
 
             <aside>
-              <section className="glass" aria-labelledby="sum-h">
+              <section className="glass co-summary" aria-labelledby="sum-h" data-reveal data-reveal-delay="0.15">
                 <h2 id="sum-h" className="visually-hidden">
                   Order summary
                 </h2>

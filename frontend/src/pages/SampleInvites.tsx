@@ -7,7 +7,6 @@ import { SAMPLE_INVITES } from '../site/siteData'
 import { getTheme } from '../themes/registry'
 import { loadDesignsOnce, money, type Design } from '../lib/commerce'
 import { usePageMeta } from '../site/usePageMeta'
-import { EASE, ensureGsap, prefersReducedMotion } from '../site/motion'
 import { useReveals } from '../site/useReveals'
 import { useSectionPager } from '../site/useSectionPager'
 import './samples.css'
@@ -55,22 +54,7 @@ export function SampleInvites() {
   usePageMeta('Sample invitations', 'Open real sample wedding invitations: break the seal, unfold the card and step into the live celebration.')
   const page = useRef<HTMLDivElement>(null)
   useSectionPager()
-  useReveals(page, [])
-
-  useEffect(() => {
-    const el = page.current
-    if (!el || prefersReducedMotion()) return
-    const { gsap } = ensureGsap()
-    const ctx = gsap.context(() => {
-      gsap
-        .timeline({ defaults: { ease: EASE.out } })
-        .from('.samples-meta__title .line-mask > span', { yPercent: 112, duration: 1.2, stagger: 0.1 }, 0.1)
-        .from('.samples-meta__lede, .samples-meta__now, .samples-meta__controls, .samples-meta__ctas, .samples-buy', { opacity: 0, y: 24, duration: 1, stagger: 0.07 }, 0.4)
-        .from('.samples-stage', { opacity: 0, y: 60, scale: 0.94, duration: 1.6 }, 0.2)
-        .from('.samples-thumb', { opacity: 0, y: 40, duration: 1, stagger: 0.08 }, 0.7)
-    }, el)
-    return () => ctx.revert()
-  }, [])
+  useReveals(page, [], { bounce: true, replay: true })
 
   useEffect(() => {
     let alive = true
@@ -110,7 +94,7 @@ export function SampleInvites() {
       <section className={`samples-hero samples-hero--${sample.theme}`} data-snap aria-labelledby="samples-title">
         <div className="wrap samples-hero__grid">
           <div className="samples-meta">
-            <h1 id="samples-title" className="display-lg samples-meta__title">
+            <h1 id="samples-title" className="display-lg samples-meta__title" data-reveal="lines">
               <span className="line-mask">
                 <span>Break the seal.</span>
               </span>
@@ -120,12 +104,12 @@ export function SampleInvites() {
                 </span>
               </span>
             </h1>
-            <p className="lede samples-meta__lede">
+            <p className="lede samples-meta__lede" data-reveal data-reveal-delay="0.08">
               Every sample is a real theme with real content. Open the envelope, unfold the card, then step into the live
               invitation your guests would receive.
             </p>
 
-            <div key={sample.id} className="samples-meta__now" aria-live="polite">
+            <div key={sample.id} className="liquid-glass samples-meta__now" aria-live="polite">
               <p className="samples-meta__count">
                 <span>{String(index + 1).padStart(2, '0')}</span> / {String(SAMPLE_INVITES.length).padStart(2, '0')}
               </p>
@@ -137,11 +121,11 @@ export function SampleInvites() {
               </p>
             </div>
 
-            <div className="samples-meta__controls">
-              <button type="button" className="samples-round" onClick={() => go(-1)} aria-label="Previous sample">
+            <div className="samples-meta__controls" data-reveal data-reveal-delay="0.16">
+              <button type="button" className="liquid-glass samples-round" onClick={() => go(-1)} aria-label="Previous sample">
                 <Arrow flip />
               </button>
-              <button type="button" className="samples-round" onClick={() => go(1)} aria-label="Next sample">
+              <button type="button" className="liquid-glass samples-round" onClick={() => go(1)} aria-label="Next sample">
                 <Arrow />
               </button>
               {state === 'closed' ? (
@@ -159,7 +143,7 @@ export function SampleInvites() {
               )}
             </div>
 
-            <div className="samples-meta__ctas">
+            <div className="samples-meta__ctas" data-reveal data-reveal-delay="0.22">
               <Link
                 to={`/invite/demo?theme=${sample.theme}`}
                 className={`site-btn site-btn--gold site-btn--lg${state === 'open' ? ' is-ready' : ''}`}
@@ -174,7 +158,7 @@ export function SampleInvites() {
             </div>
 
             {design && (
-              <div className="samples-buy">
+              <div className="liquid-glass samples-buy">
                 <p className="samples-buy__price">
                   <strong>{money(design.price, design.currency)}</strong>
                   {design.compare_at_price ? <s>{money(design.compare_at_price, design.currency)}</s> : null}
@@ -192,19 +176,19 @@ export function SampleInvites() {
             )}
           </div>
 
-          <div className="samples-stage">
+          <div className="samples-stage" data-reveal data-reveal-delay="0.05">
             <div key={sample.id} className="samples-stage__in">
               <InviteOpening ref={opening} sample={sample} mode="tap" onStateChange={setState} />
             </div>
           </div>
         </div>
 
-        <div className="wrap samples-thumbs" role="group" aria-label="Choose a sample">
+        <div className="wrap samples-thumbs" data-reveal="stagger" data-reveal-delay="0.2" role="group" aria-label="Choose a sample">
           {SAMPLE_INVITES.map((s, i) => (
             <button
               key={s.id}
               type="button"
-              className={`samples-thumb${i === index ? ' is-active' : ''}`}
+              className={`liquid-glass samples-thumb${i === index ? ' is-active' : ''}`}
               aria-current={i === index ? 'true' : undefined}
               onClick={() => choose(i)}
             >
@@ -239,9 +223,9 @@ export function SampleInvites() {
           </div>
           <ol className="receive__list" data-reveal="stagger">
             {RECEIVE.map((r) => (
-              <li key={r.title}>
+              <li key={r.title} className="liquid-glass liquid-glass--light receive__item">
                 <div className="photo-frame receive__img">
-                  <img src={r.image} alt="" loading="lazy" decoding="async" />
+                  <img src={r.image} alt="" decoding="async" />
                 </div>
                 <h3>{r.title}</h3>
                 <p>{r.body}</p>
@@ -252,7 +236,8 @@ export function SampleInvites() {
       </section>
 
       <section className="sec samples-close" data-snap aria-labelledby="samples-close-title">
-        <div className="wrap samples-close__inner">
+        <div className="wrap">
+        <div className="liquid-glass samples-close__inner" data-reveal>
           <h2 id="samples-close-title" className="display-lg" data-reveal="lines">
             <span className="line-mask">
               <span>
@@ -260,7 +245,7 @@ export function SampleInvites() {
               </span>
             </span>
           </h2>
-          <div className="samples-close__ctas" data-reveal>
+          <div className="samples-close__ctas">
             <Link to="/themes" className="site-btn site-btn--gold site-btn--lg" viewTransition>
               Choose a theme
               <Arrow />
@@ -269,6 +254,7 @@ export function SampleInvites() {
               See pricing
             </Link>
           </div>
+        </div>
         </div>
       </section>
       </div>

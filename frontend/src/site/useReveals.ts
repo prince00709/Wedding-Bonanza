@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import { useLayoutEffect, type RefObject } from 'react'
 import { EASE, ensureGsap, prefersReducedMotion } from './motion'
 
 type RevealOptions = {
@@ -19,7 +19,8 @@ type RevealOptions = {
  */
 export function useReveals(root: RefObject<HTMLElement | null>, deps: unknown[] = [], options: RevealOptions = {}) {
   const { bounce = false, replay = false } = options
-  useEffect(() => {
+  // Layout effect: hide-and-reveal is set before first paint, so content never flashes in then out.
+  useLayoutEffect(() => {
     const el = root.current
     if (!el || prefersReducedMotion()) return
     const { gsap, ScrollTrigger } = ensureGsap()
@@ -34,9 +35,11 @@ export function useReveals(root: RefObject<HTMLElement | null>, deps: unknown[] 
       gsap.utils.toArray<HTMLElement>('[data-reveal]', el).forEach((node) => {
         const kind = node.dataset.reveal || 'rise'
         const delay = Number(node.dataset.revealDelay || 0)
+        // Content already on the first screen (e.g. low in a full-height hero) plays on load.
+        const onFirstScreen = node.getBoundingClientRect().top + window.scrollY < window.innerHeight
         const trigger = replay
-          ? { trigger: node, start: 'top 80%', end: 'bottom 20%', toggleActions: 'restart none restart none' }
-          : { trigger: node, start: 'top 86%', once: true }
+          ? { trigger: node, start: onFirstScreen ? 'top bottom' : 'top 80%', end: 'bottom 20%', toggleActions: 'restart none restart none' }
+          : { trigger: node, start: onFirstScreen ? 'top bottom' : 'top 86%', once: true }
         if (kind === 'lines' && bounce) {
           const lines = node.querySelectorAll('.line-mask > span')
           gsap
@@ -78,13 +81,21 @@ export function useReveals(root: RefObject<HTMLElement | null>, deps: unknown[] 
       })
     }, el)
     // Content that arrives later (fetched lists, images) moves everything below it; re-measure triggers.
+    // Pins created later (e.g. a pinned film above) add scroll length these triggers must account for,
+    // so re-sort by position before refreshing.
     let raf = 0
-    let lastH = el.offsetHeight
+    let lastH = -1
+    const remeasure = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        ScrollTrigger.sort()
+        ScrollTrigger.refresh()
+      })
+    }
     const ro = new ResizeObserver(() => {
       if (Math.abs(el.offsetHeight - lastH) < 2) return
       lastH = el.offsetHeight
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => ScrollTrigger.refresh())
+      remeasure()
     })
     ro.observe(el)
     return () => {

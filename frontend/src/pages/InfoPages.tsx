@@ -106,8 +106,8 @@ export function Pricing() {
                     </div>
                     <div className="pr-card__shade" aria-hidden />
                     <div className="pr-card__sheen" aria-hidden />
-                    {d.featured && <span className="pr-card__badge">Featured</span>}
-                    <div className="pr-card__body">
+                    {d.featured && <span className="pr-card__badge liquid-glass">Featured</span>}
+                    <div className="pr-card__body liquid-glass">
                       <p className="pr-card__cat">
                         <span>{w.index}</span> {d.category}
                       </p>
@@ -154,7 +154,7 @@ export function Pricing() {
                 </span>
               </h2>
             </div>
-            <ul className="pr-included__list" data-reveal="stagger">
+            <ul className="pr-included__list liquid-glass liquid-glass--light" data-reveal="stagger">
               {INCLUDED.map((x) => (
                 <li key={x}>{x}</li>
               ))}
@@ -176,7 +176,7 @@ export function Pricing() {
                 </h2>
                 <p data-reveal>Add any of these at checkout, or later from your studio.</p>
               </div>
-              <ul className="pr-extras__list" data-reveal="stagger">
+              <ul className="pr-extras__list liquid-glass liquid-glass--light" data-reveal="stagger">
                 {addons.map((a) => (
                   <li key={a.key}>
                     <span>
@@ -201,11 +201,11 @@ export function Pricing() {
               </span>
             </h2>
             <ul className="pr-pay__methods" data-reveal="stagger">
-              <li>bKash</li>
-              <li>Nagad</li>
-              <li>Rocket</li>
-              <li>Visa &amp; Mastercard</li>
-              <li>Bank transfer</li>
+              {['bKash', 'Nagad', 'Rocket', 'Visa & Mastercard', 'Bank transfer'].map((m) => (
+                <li key={m} className="liquid-glass">
+                  {m}
+                </li>
+              ))}
             </ul>
             <p className="pr-pay__note" data-reveal>
               Prices are in Bangladeshi taka and include VAT where it applies. Card payments run through SSLCommerz; we never
@@ -430,6 +430,63 @@ export function RefundPolicy() {
       <h2>How to ask</h2>
       <p>
         Send your order number through the <Link to="/contact">contact page</Link>. We reply within one working day.
+      </p>
+    </LegalPage>
+  )
+}
+
+export function CookiePolicy() {
+  return (
+    <LegalPage title="Cookie policy" intro="We keep this short because we keep very little. There are no advertising or tracking cookies on Wedding Bonanza.">
+      <h2>What we store in your browser</h2>
+      <ul>
+        <li>
+          <strong>Sign-in:</strong> when you sign in to your account or the studio, your browser keeps a sign-in token so you stay signed in. Signing out removes it.
+        </li>
+        <li>
+          <strong>Remembered email:</strong> on the studio sign-in page, &ldquo;Remember me&rdquo; saves your email address on this device only.
+        </li>
+        <li>
+          <strong>Motion preference:</strong> whether you chose full or reduced motion.
+        </li>
+        <li>
+          <strong>This visit only:</strong> small markers, such as whether you have already seen an opening, that are cleared when you close the tab.
+        </li>
+      </ul>
+      <h2>Payments</h2>
+      <p>
+        When you pay online you are taken to SSLCommerz, which may set its own cookies to process the payment securely. Their policy covers those cookies.
+      </p>
+      <h2>Clearing it</h2>
+      <p>You can clear all of this at any time from your browser settings. You will be signed out and your motion preference will reset.</p>
+      <h2>Questions</h2>
+      <p>
+        Ask us anything through the <Link to="/contact">contact page</Link>. See also our <Link to="/privacy">privacy policy</Link>.
+      </p>
+    </LegalPage>
+  )
+}
+
+export function Accessibility() {
+  return (
+    <LegalPage title="Accessibility" intro="Every guest should be able to open an invitation, read it and reply, however they use the web.">
+      <h2>What we do</h2>
+      <ul>
+        <li>Every page has a clear heading structure, and images that carry meaning have text alternatives.</li>
+        <li>Links, buttons and forms can be reached and used with a keyboard, with a visible focus outline.</li>
+        <li>
+          Motion follows your device&rsquo;s reduced-motion setting, and you can switch between full and reduced motion yourself.
+        </li>
+        <li>Invitations, RSVP forms and the studio work on phones as well as computers.</li>
+      </ul>
+      <h2>Where we are</h2>
+      <p>
+        We aim to meet WCAG 2.2 AA. We have not yet completed a full audit with screen readers, so some parts may still be harder to use than they should be.
+      </p>
+      <h2>Tell us</h2>
+      <p>
+        If anything gets in your way, please <Link to="/contact">contact us</Link> with the page and what happened. We reply within one working day and treat
+        accessibility problems as bugs.
       </p>
     </LegalPage>
   )

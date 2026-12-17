@@ -445,6 +445,13 @@
   animation: thw-float 7s ease-in-out infinite;
 }
 
+/* Worlds stacked behind the active one don't need their loops running */
+.th-film.is-pinned .thw:not(.is-active) .thw__scene img,
+.th-film.is-pinned .thw:not(.is-active) .thw__sweep,
+.th-film.is-pinned .thw:not(.is-active) .thw__motes span {
+  animation-play-state: paused;
+}
+
 @keyframes thw-float {
   0%,
   100% {
@@ -455,24 +462,67 @@
   }
 }
 
-/* Rail */
+/* Keep the card clear of the rail and its name tag, and the whole world inside one screen */
+@media (min-width: 801px) {
+  .th-film.is-pinned .thw__layout {
+    padding-right: clamp(5rem, 9vw, 9.5rem);
+  }
+
+  .th-film .thw__card {
+    width: min(360px, 27vw, 44svh);
+  }
+}
+
+@media (min-width: 801px) and (max-height: 820px) {
+  .th-film .thw__layout {
+    padding-top: calc(var(--header-h) + 0.75rem);
+    padding-bottom: 1rem;
+  }
+
+  .thw__highlights {
+    display: none;
+  }
+
+  .th-film .thw__copy {
+    gap: 0.65rem;
+  }
+
+  .th-film .thw__copy.liquid-glass {
+    padding: 1.2rem 1.6rem 1.3rem;
+  }
+
+  .th-film .thw__name {
+    font-size: clamp(2.6rem, 8.5svh, 4.8rem);
+  }
+
+  .th-film .thw__buy {
+    gap: 0.7rem;
+  }
+}
+
+/* Rail: a slim glass capsule of dots; the active world's name floats beside it in its own glass tag */
 .th-rail {
+  --glass-tint: color-mix(in srgb, var(--w-bg) 35%, transparent);
   position: absolute;
   z-index: 5;
   right: var(--gutter);
   top: 50%;
   translate: 0 -50%;
   display: grid;
-  gap: 0.35rem;
+  justify-items: center;
+  gap: 0.2rem;
+  padding: 0.45rem 0.3rem;
+  border-radius: 999px;
+  color: var(--w-ink);
+  transition: color 600ms var(--ease-ui);
 }
 
 .th-rail button {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-direction: row-reverse;
-  gap: 0.7rem;
-  min-height: 2rem;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
   padding: 0;
   border: 0;
   background: none;
@@ -491,22 +541,30 @@
   opacity: 0.6;
   transition:
     background-color 400ms var(--ease-ui),
-    scale 500ms var(--ease-out),
+    scale 500ms cubic-bezier(0.34, 1.8, 0.5, 1),
     opacity 400ms var(--ease-ui);
 }
 
 .th-rail__name {
+  --glass-tint: color-mix(in srgb, var(--w-bg) 45%, transparent);
+  position: absolute;
+  right: calc(100% + 0.7rem);
+  top: 50%;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
   opacity: 0;
-  translate: 6px 0;
+  translate: 8px -50%;
   transition:
     opacity 300ms var(--ease-ui),
-    translate 400ms var(--ease-out);
+    translate 500ms cubic-bezier(0.34, 1.6, 0.5, 1);
 }
 
 .th-rail button.is-active .th-rail__dot {
   background: var(--w-accent);
   border-color: var(--w-accent);
-  scale: 1.4;
+  scale: 1.5;
   opacity: 1;
 }
 
@@ -514,7 +572,7 @@
 .th-rail button:hover .th-rail__name,
 .th-rail button:focus-visible .th-rail__name {
   opacity: 1;
-  translate: 0 0;
+  translate: 0 -50%;
 }
 
 /* Buying */
@@ -587,16 +645,14 @@
   align-items: center;
   gap: 0.15rem 0.9rem;
   padding: 1rem 1.1rem;
-  border: 1px solid var(--line-on-paper);
-  border-radius: 12px;
+  border-radius: 20px;
   overflow: hidden;
-  isolation: isolate;
   transition:
     color 450ms var(--ease-ui),
-    border-color 450ms var(--ease-ui);
+    scale 550ms cubic-bezier(0.34, 1.8, 0.5, 1);
 }
 
-.th-pick__item::before {
+.th-pick__item::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -638,11 +694,15 @@
 .th-pick__item:hover,
 .th-pick__item:focus-visible {
   color: var(--w-ink);
-  border-color: transparent;
 }
 
-.th-pick__item:hover::before,
-.th-pick__item:focus-visible::before {
+.th-pick__item:active {
+  scale: 0.97 0.93;
+  transition-duration: 120ms;
+}
+
+.th-pick__item:hover::after,
+.th-pick__item:focus-visible::after {
   clip-path: inset(0 0 0 0);
 }
 
@@ -848,6 +908,96 @@
   .th-steps,
   .th-pick {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ——— Liquid glass ——— */
+.thw .liquid-glass {
+  --glass-tint: color-mix(in srgb, var(--w-bg) 34%, transparent);
+}
+
+.thw--light .liquid-glass {
+  --glass-tint: color-mix(in srgb, var(--w-bg) 50%, rgba(255, 255, 255, 0.2));
+  --glass-rim: rgba(255, 255, 255, 0.95);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.thw__copy.liquid-glass {
+  max-width: 36rem;
+  padding: clamp(1.4rem, 2.6vw, 2.4rem);
+  border-radius: 34px;
+  transform-origin: 50% 100%;
+}
+
+.thw .site-btn--line.liquid-glass {
+  transition:
+    color 300ms var(--ease-ui),
+    scale 550ms cubic-bezier(0.34, 1.8, 0.5, 1);
+}
+
+.thw .site-btn--line.liquid-glass:active,
+.compare__buy-btn:active {
+  scale: 0.95 0.9;
+  transition-duration: 120ms;
+}
+
+/* Paper section: soft theme blooms behind the light glass picks */
+.th-howto {
+  position: relative;
+  overflow: clip;
+}
+
+.th-howto::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(26% 32% at 14% 84%, rgba(150, 56, 66, 0.2), transparent 70%),
+    radial-gradient(26% 32% at 40% 90%, rgba(64, 82, 150, 0.18), transparent 70%),
+    radial-gradient(26% 32% at 64% 86%, rgba(118, 150, 112, 0.22), transparent 70%),
+    radial-gradient(26% 32% at 88% 84%, rgba(214, 170, 92, 0.24), transparent 70%);
+  filter: blur(24px);
+}
+
+.th-howto > .wrap {
+  position: relative;
+}
+
+/* Compare: each Buy is a glass pill tinted by its world */
+.compare__buy-btn {
+  --glass-tint: color-mix(in srgb, var(--w-accent) 14%, transparent);
+  --glass-rim: color-mix(in srgb, var(--w-accent) 80%, white);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: 999px;
+  color: var(--ivory);
+  font-size: 0.9rem;
+  transition:
+    color 300ms var(--ease-ui),
+    scale 550ms cubic-bezier(0.34, 1.8, 0.5, 1);
+}
+
+.compare__buy-btn:hover {
+  --glass-tint: color-mix(in srgb, var(--w-accent) 30%, transparent);
+}
+
+.compare__buy-btn .arrow {
+  width: 0.9rem;
+  height: 0.9rem;
+  transition: translate 300ms var(--ease-out);
+}
+
+.compare__buy-btn:hover .arrow {
+  translate: 3px 0;
+}
+
+@media (max-width: 800px) {
+  .thw__copy.liquid-glass {
+    padding: 1.1rem 1.2rem 1.2rem;
+    border-radius: 24px;
   }
 }
 

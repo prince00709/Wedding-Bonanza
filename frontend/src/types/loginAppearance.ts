@@ -178,10 +178,10 @@ export const DEFAULT_LOGIN_APPEARANCE: LoginAppearanceConfig = {
   footer: {
     copyright: 'Wedding Bonanza. All rights reserved.',
     links: [
-      { label: 'Privacy Policy', href: '/' },
-      { label: 'Terms of Service', href: '/' },
-      { label: 'Cookie Policy', href: '/' },
-      { label: 'Accessibility', href: '/' },
+      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Terms of Service', href: '/terms' },
+      { label: 'Cookie Policy', href: '/cookies' },
+      { label: 'Accessibility', href: '/accessibility' },
     ],
   },
   appearance: {
@@ -215,12 +215,26 @@ export const DEFAULT_LOGIN_APPEARANCE: LoginAppearanceConfig = {
   },
 }
 
+// Older saved appearances pointed every legal link at the home page.
+const LEGAL_HREFS: Record<string, string> = {
+  'privacy policy': '/privacy',
+  'terms of service': '/terms',
+  'cookie policy': '/cookies',
+  accessibility: '/accessibility',
+  'refund policy': '/refund-policy',
+}
+
 export function mergeLoginAppearance(partial?: Partial<LoginAppearanceConfig> | null): LoginAppearanceConfig {
   if (!partial) return structuredClone(DEFAULT_LOGIN_APPEARANCE)
-  return deepMerge(
+  const merged = deepMerge(
     structuredClone(DEFAULT_LOGIN_APPEARANCE) as unknown as Record<string, unknown>,
     partial as unknown as Record<string, unknown>,
   ) as unknown as LoginAppearanceConfig
+  merged.footer.links = (merged.footer.links || []).map((link) => {
+    const legal = LEGAL_HREFS[link.label.trim().toLowerCase()]
+    return legal && (!link.href || link.href === '/' || link.href === '#') ? { ...link, href: legal } : link
+  })
+  return merged
 }
 
 function deepMerge(base: Record<string, unknown>, overlay: Record<string, unknown>): Record<string, unknown> {

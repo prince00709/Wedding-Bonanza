@@ -35,7 +35,7 @@
 .iox::before {
   content: '';
   position: absolute;
-  inset: -20%;
+  inset: 0;
   background: radial-gradient(
     38% 34% at calc(var(--lx) * 100%) calc(var(--ly) * 100% + 10%),
     color-mix(in srgb, var(--card-accent) 22%, transparent),

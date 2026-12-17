@@ -35,6 +35,8 @@ const Contact = named(() => import('./pages/InfoPages'), 'Contact')
 const Terms = named(() => import('./pages/InfoPages'), 'Terms')
 const Privacy = named(() => import('./pages/InfoPages'), 'Privacy')
 const RefundPolicy = named(() => import('./pages/InfoPages'), 'RefundPolicy')
+const CookiePolicy = named(() => import('./pages/InfoPages'), 'CookiePolicy')
+const Accessibility = named(() => import('./pages/InfoPages'), 'Accessibility')
 const AccountLogin = named(() => import('./pages/account/AccountAuth'), 'AccountLogin')
 const AccountRegister = named(() => import('./pages/account/AccountAuth'), 'AccountRegister')
 const AccountForgot = named(() => import('./pages/account/AccountAuth'), 'AccountForgot')
@@ -70,6 +72,8 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/refund-policy" element={<RefundPolicy />} />
+          <Route path="/cookies" element={<CookiePolicy />} />
+          <Route path="/accessibility" element={<Accessibility />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/checkout/result" element={<CheckoutResult />} />
           <Route path="/invite/:slug" element={<GuestExperience />} />
